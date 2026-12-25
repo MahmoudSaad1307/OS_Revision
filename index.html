@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مراجعة نظم التشغيل (OS Final) — بوابة التدريب العملية</title>
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body class="bg-slate-50/90 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 dark:selection:bg-indigo-900/60 dark:selection:text-indigo-100 transition-colors duration-150">
+  <!-- Mobile Top Bar -->
+  <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200/80 dark:border-slate-800 backdrop-blur-md">
+    <button id="mobile-menu-btn" type="button" class="inline-flex items-center gap-2 px-3 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="فتح القائمة">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>القائمة</span>
+    </button>
+    <span class="font-bold text-base tracking-tight">مراجعة <bdi>OS Final</bdi></span>
+    <button id="theme-toggle-mobile" type="button" aria-label="تبديل المظهر" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 text-sm hover:bg-slate-100 dark:hover:bg-slate-800">
+      ☀️ / 🌙
+    </button>
+  </header>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" aria-label="القائمة الرئيسية" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200/80 dark:border-slate-800 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <a href="#/" class="font-bold text-lg text-slate-900 dark:text-white tracking-tight hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">مراجعة <bdi>CIS353 OS</bdi></a>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">بوابة التدريب للفاينال (5 فاينال + 2 ميدتيرم)</p>
+        </div>
+        <button id="theme-toggle-desktop" type="button" title="تبديل المظهر" aria-label="تبديل المظهر" class="hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          🌙
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="clean-scroll flex-1 overflow-y-auto p-3.5 space-y-1 text-sm">
+        <!-- Populated by app.js -->
+      </nav>
+
+      <div class="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 text-xs space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 dark:text-slate-400">أخطائي للمراجعة</span>
+          <span id="sidebar-mistakes-count" class="px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 dark:text-slate-400">تم حلها صح</span>
+          <span id="sidebar-correct-count" class="px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 px-4 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-4xl mx-auto w-full">
+      <div id="app-root"></div>
+    </main>
+  </div>
+
+  <!-- Back to top button -->
+  <button id="back-to-top" type="button" aria-label="العودة لأعلى الصفحة" class="hidden fixed bottom-5 left-5 z-20 w-11 h-11 rounded-full bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 items-center justify-center transition-all">
+    ↑
+  </button>
+
+  <!-- Plain script data files (no fetch, no ES modules) -->
+  <script src="./data/exams_summer2025.js"></script>
+  <script src="./data/exams_jan2025.js"></script>
+  <script src="./data/exams_jan2024.js"></script>
+  <script src="./data/exams_jan2023.js"></script>
+  <script src="./data/exams_feb2022.js"></script>
+  <script src="./data/exams_midterms2025.js"></script>
+  <script src="./data/drills_generators.js"></script>
+  <script src="./data/lectures_high_1.js"></script>
+  <script src="./data/lectures_high_2.js"></script>
+  <script src="./data/lectures_med_low.js"></script>
+  <script src="./data/cheatsheet_plan.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
