@@ -281,6 +281,16 @@
       ? `<ul class="mt-3 space-y-1.5 ltr-block bg-slate-50/80 dark:bg-slate-950/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-sm">${q.choices.map(c => `<li class="font-mono text-slate-800 dark:text-slate-200 leading-relaxed">${escapeHtml(c)}</li>`).join("")}</ul>`
       : "";
 
+    const imgList = Array.isArray(q.images) ? q.images : (q.image ? [{ src: q.image, caption: q.imageCaption }] : []);
+    const imageHtml = imgList.length
+      ? `<div class="mt-3 space-y-2.5">${imgList.map(img => `
+           <figure class="bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex flex-col items-center gap-2">
+             <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.caption || q.topic || q.questionNumber)}" loading="lazy" class="max-w-full h-auto max-h-96 rounded-lg object-contain bg-white p-1" />
+             ${img.caption ? `<figcaption class="text-xs text-slate-500 dark:text-slate-400 text-center">${renderAr(img.caption)}</figcaption>` : ""}
+           </figure>
+         `).join("")}</div>`
+      : "";
+
     const bodyHiddenCls = hideSolutionInitially ? "hidden" : (startOpen ? "" : "hidden");
     const delay = Math.min(idx * 45, 225);
 
@@ -307,6 +317,7 @@
             <span>نص السؤال (<bdi>${escapeHtml(q.type)}</bdi>)</span>
           </div>
           <pre class="ltr-block whitespace-pre-wrap font-sans text-sm sm:text-[15px] bg-slate-50/90 dark:bg-slate-950/70 p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-slate-100 leading-7">${escapeHtml(q.questionText)}</pre>
+          ${imageHtml}
           ${choicesHtml}
         </div>
 

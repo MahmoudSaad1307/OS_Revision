@@ -274,10 +274,16 @@ for (const ex of DATA.exams) {
   assert.strictEqual(ex.questionsSolved, ex.questions.length);
   for (const q of ex.questions) qIds.add(q.id);
 }
+let imageCount = 0;
 for (const ex of DATA.exams) {
   for (const q of ex.questions) {
     for (const sid of (q.similarIds || [])) {
       assert(qIds.has(sid), `Broken similarId ${q.id} -> ${sid}`);
+    }
+    const imgs = Array.isArray(q.images) ? q.images.map(x => x.src) : (q.image ? [q.image] : []);
+    for (const src of imgs) {
+      assert(fs.existsSync(src), `Missing diagram image ${q.id} -> ${src}`);
+      imageCount++;
     }
   }
 }
