@@ -285,7 +285,7 @@
     const imageHtml = imgList.length
       ? `<div class="mt-3 space-y-2.5">${imgList.map(img => `
            <figure class="bg-white dark:bg-slate-950 p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 flex flex-col items-center gap-2">
-             <img src="${escapeHtml(img.src)}" alt="${escapeHtml(img.caption || q.topic || q.questionNumber)}" loading="lazy" class="max-w-full h-auto max-h-96 rounded-lg object-contain bg-white p-1" />
+             <img src="${escapeHtml(img.src)}" alt="${escapeHtml(String(img.caption || q.topic || q.questionNumber).replace(/<\/?bdi>/g, ''))}" loading="lazy" class="max-w-full h-auto max-h-96 rounded-lg object-contain bg-white p-1" />
              ${img.caption ? `<figcaption class="text-xs text-slate-500 dark:text-slate-400 text-center">${renderAr(img.caption)}</figcaption>` : ""}
            </figure>
          `).join("")}</div>`
