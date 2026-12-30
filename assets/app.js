@@ -49,9 +49,11 @@
 
   function cleanLabel(str) {
     return String(str || "")
+      .replace(/\s*\[[^\]]*\]/g, "")
       .replace(/(\d)\s*[—–]\s*(\d)/g, "$1-$2")
       .replace(/\s*[—–]\s*/g, ": ")
-      .replace(/\s*[•·]\s*/g, " / ");
+      .replace(/\s*[•·]\s*/g, " / ")
+      .trim();
   }
 
   function loadStatus() {
@@ -283,10 +285,8 @@
           <div class="chip-row text-xs text-muted">
             <span class="chip chip--accent"><bdi>${escapeHtml(q.examName)} (${escapeHtml(q.questionNumber)})</bdi></span>
             <span><bdi>${escapeHtml(q.lecture)}</bdi></span>
-            <span><bdi>${escapeHtml(q.sectionName)}</bdi></span>
             <span class="num">الدرجة: ${q.marks}</span>
             ${priorityBadge(q.priority)}
-            <span class="${q.answerSource === "from solved sheet" ? "text-ok" : "text-accent"}"><bdi>${escapeHtml(q.answerSource)}</bdi></span>
           </div>
           <div class="chip-row">
             <button type="button" onclick="window.OS_APP.mark('${q.id}', 'right')" class="btn-mark btn-mark--ok ${st === "right" ? "is-active" : ""}" aria-pressed="${st === "right" ? "true" : "false"}">
@@ -301,9 +301,6 @@
         </div>
 
         <div class="stack-sm">
-          <div class="text-xs text-muted">
-            <span>1. نص السؤال (<bdi>${escapeHtml(q.type)}</bdi>)</span>
-          </div>
           <pre class="prompt-pre">${escapeHtml(q.questionText)}</pre>
           ${imageHtml}
           ${choicesHtml}
@@ -326,50 +323,48 @@
         <div id="sol-${q.id}" class="${bodyHiddenCls} solution-body" ${isExpanded ? "" : "hidden"}>
           <div class="grid-2" style="gap: var(--space-sm);">
             <div class="well">
-              <div class="well-title">2. السؤال طالب إيه؟</div>
+              <div class="well-title">المطلوب</div>
               <div>${renderAr(q.askingArabic)}</div>
             </div>
             <div class="well">
-              <div class="well-title">3. المحاضرة والموضوع</div>
-              <div><bdi>${escapeHtml(q.lecture)}: ${escapeHtml(q.lectureTitle)}</bdi><br><span class="text-xs text-muted"><bdi>${escapeHtml(q.topic)}</bdi></span></div>
+              <div class="well-title">الموضوع</div>
+              <div><bdi>${escapeHtml(q.lecture)}: ${escapeHtml(q.topic)}</bdi></div>
             </div>
           </div>
 
           <div class="well">
-            <div class="well-title">4. لازم تعرف الأول</div>
+            <div class="well-title">أساسيات سريعة</div>
             <div>${renderAr(q.prereqArabic)}</div>
           </div>
 
           <div class="well well--accent">
-            <div class="well-title">5. خطوات الحل بالتفصيل</div>
+            <div class="well-title">خطوات الحل</div>
             <div>${renderAr(q.stepsArabic)}</div>
           </div>
 
           <div class="code-well">
-            <div class="code-well-label">6. الإجابة النموذجية للامتحان (<bdi>English</bdi>)</div>
+            <div class="code-well-label">الإجابة النموذجية</div>
             <pre style="margin:0; white-space: pre-wrap;">${escapeHtml(q.modelAnswerEn)}</pre>
           </div>
 
           ${q.choicesBreakdownArabic ? `
             <div class="well">
-              <div class="well-title">7. ليه الإجابة صح وليه الباقي غلط؟</div>
+              <div class="well-title">تحليل الاختيارات</div>
               <div>${renderAr(q.choicesBreakdownArabic)}</div>
             </div>
-          ` : `
-            <div class="well text-xs text-muted">
-              <span><strong>7. تحليل الاختيارات:</strong> سؤال مقالي أو مسألة حسابية.</span>
-            </div>
-          `}
+          ` : ""}
 
           <div class="well well--warn">
-            <div class="well-title">8. الفخ والغلطات الشائعة</div>
+            <div class="well-title">الفخ والغلطات الشائعة</div>
             <div>${renderAr(q.trapArabic)}</div>
           </div>
 
-          <div class="chip-row panel-split">
-            <span class="text-xs text-muted">9. أسئلة مشابهة:</span>
-            ${similarHtml || `<span class="text-xs text-muted">لا يوجد</span>`}
-          </div>
+          ${similarHtml ? `
+            <div class="chip-row panel-split">
+              <span class="text-xs text-muted">أسئلة مشابهة:</span>
+              ${similarHtml}
+            </div>
+          ` : ""}
         </div>
       </article>
     `;
@@ -378,7 +373,6 @@
   function renderHome() {
     const exams = DATA.exams || [];
     const totalFound = exams.reduce((s, e) => s + e.questionsFound, 0);
-    const totalSolved = exams.reduce((s, e) => s + e.questionsSolved, 0);
     const wrongCount = Object.values(statusMap).filter(v => v === "wrong").length;
     const rightCount = Object.values(statusMap).filter(v => v === "right").length;
 
@@ -389,17 +383,11 @@
             <div class="cobalt-grid-content">
               <h1>بوابة التدريب للفاينال: <bdi>Operating Systems</bdi></h1>
               <p class="text-ink-2">
-                كل أسئلة 5 امتحانات فاينال و3 ميدتيرم محلولة سؤالاً بسؤال (<bdi class="num">${totalFound} / ${totalSolved}</bdi>)، مع محاكاة الامتحان، ومولدات المسائل الحسابية، وملخصات المحاضرات حسب الأولوية.
+                كل أسئلة الفاينال والميدتيرم محلولة، مع محاكاة الامتحان ومولدات المسائل وملخصات المحاضرات.
               </p>
-              <div class="panel-head-row" style="padding-top: var(--space-xs);">
-                <div class="chip-row">
-                  <a href="#/mock" class="btn-key btn-key--primary">ابدأ امتحان تجريبي</a>
-                  <a href="#/bank" class="btn-key">تصفح بنك الأسئلة</a>
-                </div>
-                <span class="status-inline">
-                  ${iconSvg("check", 14)}
-                  <span>مكتمل: الامتحانات والمولدات والمحاضرات وورقة القوانين</span>
-                </span>
+              <div class="chip-row" style="padding-top: var(--space-xs);">
+                <a href="#/mock" class="btn-key btn-key--primary">ابدأ امتحان تجريبي</a>
+                <a href="#/bank" class="btn-key">تصفح بنك الأسئلة</a>
               </div>
             </div>
             <div class="cobalt-dot-plate" aria-hidden="true">
@@ -436,45 +424,35 @@
         <div class="grid-3">
           <a href="#/mock" class="action-tile action-tile--lead">
             <div class="action-tile-title">ابدأ امتحان تجريبي</div>
-            <p class="action-tile-desc">نفس أقسام ودرجات آخر 3 فاينالات مع إخفاء الحلول حتى الانتهاء.</p>
+            <p class="action-tile-desc">محاكاة آخر 3 فاينالات مع إخفاء الحلول حتى الانتهاء.</p>
           </a>
           <a href="#/drills" class="action-tile">
             <div class="action-tile-title">تدريب المسائل والمولدات</div>
-            <p class="action-tile-desc">10 أنواع مسائل بمثال محلول، وتدريب، ومولد أرقام جديدة بالخطوات.</p>
+            <p class="action-tile-desc">أمثلة محلولة ومسائل تدريب ومولدات بأرقام جديدة.</p>
           </a>
           <a href="#/bank" class="action-tile">
             <div class="action-tile-title">تصفح بنك الأسئلة</div>
-            <p class="action-tile-desc">تصفية حسب المحاضرة، والأولوية، والقسم، والنوع، أو أخطائك فقط.</p>
+            <p class="action-tile-desc">تصفية حسب المحاضرة أو الأولوية أو أخطائك.</p>
           </a>
         </div>
 
         <section class="panel">
-          <h2>تقرير الامتحانات <bdi>(Questions Found / Solved)</bdi></h2>
+          <h2>الامتحانات</h2>
           <div class="table-wrap">
             <table class="data-table rtl-table">
               <thead>
                 <tr>
                   <th>الامتحان</th>
-                  <th class="hide-sm">التاريخ</th>
                   <th>الدرجة</th>
-                  <th class="hide-md">النموذج</th>
-                  <th><bdi>Found / Solved</bdi></th>
+                  <th>الأسئلة</th>
                 </tr>
               </thead>
               <tbody>
                 ${exams.map(e => `
                   <tr>
-                    <td>
-                      <a href="#/exam/${e.id}" class="table-link">${escapeHtml(shortExamNavLabel(e))}</a>
-                      <div class="mobile-meta-sub">
-                        <span class="num"><bdi>${escapeHtml(e.date)}</bdi></span>
-                        <span>${e.isOfficialModelAnswer ? '<span class="text-ok">موديل رسمي</span>' : '<span class="text-warn">حل AI / شيت</span>'}</span>
-                      </div>
-                    </td>
-                    <td class="hide-sm num"><bdi>${escapeHtml(e.date)}</bdi></td>
+                    <td><a href="#/exam/${e.id}" class="table-link">${escapeHtml(shortExamNavLabel(e))}</a></td>
                     <td class="num"><bdi>${escapeHtml(e.totalMarks)}</bdi></td>
-                    <td class="hide-md">${e.isOfficialModelAnswer ? '<span class="text-ok">موديل رسمي</span>' : '<span class="text-warn">ورقة طالب (حل AI / شيت)</span>'}</td>
-                    <td class="num text-ok"><bdi>${e.questionsFound} / ${e.questionsSolved}</bdi></td>
+                    <td class="num">${e.questionsFound}</td>
                   </tr>
                 `).join("")}
               </tbody>
@@ -520,7 +498,7 @@
             <input type="text" aria-label="بحث في بنك الأسئلة" value="${escapeHtml(bankFilters.search)}" oninput="window.OS_APP.setFilter('search', this.value)" placeholder="ابحث بكلمة (TLB, Banker, LRU...)" class="field-control" />
             <select aria-label="تصفية حسب الامتحان" onchange="window.OS_APP.setFilter('exam', this.value)" class="field-control">
               <option value="all">كل الامتحانات</option>
-              ${exams.map(e => `<option value="${e.id}" ${bankFilters.exam === e.id ? "selected" : ""}>${escapeHtml(cleanLabel(e.title))}</option>`).join("")}
+              ${exams.map(e => `<option value="${e.id}" ${bankFilters.exam === e.id ? "selected" : ""}>${escapeHtml(shortExamNavLabel(e))}</option>`).join("")}
             </select>
             <select aria-label="تصفية حسب المحاضرة" onchange="window.OS_APP.setFilter('lecture', this.value)" class="field-control">
               <option value="all">كل المحاضرات</option>
@@ -561,22 +539,7 @@
     return `
       <div class="stack-md">
         <section class="panel">
-          <div class="panel-head-row">
-            <h1>${escapeHtml(cleanLabel(exam.titleAr))}</h1>
-            <span class="chip chip--ok">
-              الأسئلة: <bdi class="num">${exam.questionsFound} found / ${exam.questionsSolved} solved</bdi>
-            </span>
-          </div>
-          <div class="chip-row text-sm text-ink-2">
-            <span>المادة: <bdi>${escapeHtml(exam.course)}</bdi></span>
-            <span>التاريخ: <bdi>${escapeHtml(exam.date)}</bdi></span>
-            <span>المدة: <bdi>${escapeHtml(exam.duration)}</bdi></span>
-            <span>الدرجة: <bdi>${escapeHtml(exam.totalMarks)}</bdi></span>
-            <span>المصححون: <bdi>${escapeHtml(exam.examiners)}</bdi></span>
-          </div>
-          <div class="well well--warn text-sm">
-            ${escapeHtml(cleanLabel(exam.noteAr))}
-          </div>
+          <h1>${escapeHtml(cleanLabel(exam.titleAr))}</h1>
           <div class="chip-row">
             ${exam.sections.map(s => `<span class="chip"><bdi>${escapeHtml(s.title)} [${escapeHtml(s.marks)}m]</bdi></span>`).join("")}
           </div>
@@ -602,7 +565,7 @@
               <p class="text-sm text-muted">نفس أقسام ودرجات آخر 3 فاينالات، مع إخفاء الحلول حتى إنهاء التدريب.</p>
             </div>
             <select aria-label="اختيار نموذج الامتحان التجريبي" onchange="window.OS_APP.selectMockExam(this.value)" class="field-control" style="max-width: 22rem;">
-              ${lastThree.map(e => `<option value="${e.id}" ${e.id === exam.id ? "selected" : ""}>${escapeHtml(cleanLabel(e.title))} (${e.totalMarks} marks)</option>`).join("")}
+              ${lastThree.map(e => `<option value="${e.id}" ${e.id === exam.id ? "selected" : ""}>${escapeHtml(shortExamNavLabel(e))}</option>`).join("")}
             </select>
           </div>
 
@@ -880,7 +843,6 @@
         <section class="panel">
           <div class="panel-head-row">
             <h2>أسئلة الامتحانات السابقة على <bdi>${escapeHtml(lec.code)}</bdi> (<span class="num">${relatedQs.length}</span>)</h2>
-            <span class="text-xs text-muted">كل الأسئلة متاحة أدناه بالشرح والإجابة النموذجية</span>
           </div>
           ${relatedQs.length ? `
             <div class="chip-row">
