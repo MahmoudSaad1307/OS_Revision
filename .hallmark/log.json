@@ -1,0 +1,28 @@
+[
+ {
+  "shape": "app screen",
+  "theme": "cobalt",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "none",
+  "nav": "sticky RTL sidebar + mobile top bar",
+  "footer": "none",
+  "imagery": "diagrams",
+  "photos": [],
+  "entry": "revision-site/index.html",
+  "fingerprint": "app/cobalt/light+dark/svg-icons/cut-panels/keycaps",
+  "sections": [
+   "overview-band",
+   "quick-actions",
+   "exam-report-table"
+  ],
+  "signature": "147-question OS exam bank, mock simulator, and 10 deterministic problem generators",
+  "waived": [
+   "24b"
+  ],
+  "prompt": "Operating Systems university exam practice portal with 147 solved questions, mock finals, and deterministic problem generators",
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "date": "2026-12-30"
+ }
+]
