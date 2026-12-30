@@ -965,6 +965,36 @@ html.dark .diagram-plate figcaption {
   text-decoration: underline;
 }
 
+.app-footer {
+  max-width: 60rem;
+  margin-inline: auto;
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.app-footer p {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.footer-link {
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule-2);
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.footer-link:hover {
+  color: var(--color-accent);
+  text-decoration-color: var(--color-accent);
+}
+
 /* Back to Top */
 .back-to-top {
   position: fixed;
