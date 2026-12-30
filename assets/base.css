@@ -84,7 +84,8 @@ svg {
   flex-shrink: 0;
 }
 
-[hidden] {
+[hidden],
+html.js .hidden {
   display: none !important;
 }
 
