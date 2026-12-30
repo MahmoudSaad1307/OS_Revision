@@ -403,15 +403,51 @@ html.dark .cobalt-dot-plate {
   background: var(--color-graphite);
   color: var(--color-graphite-ink);
   border-radius: var(--radius-input);
-  padding: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
   font-family: var(--font-outlier);
   font-size: var(--text-sm);
-  line-height: 1.65;
+  line-height: 1.75;
   overflow-x: auto;
   white-space: pre-wrap;
   direction: ltr;
   unicode-bidi: isolate;
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.code-well pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+/* Ruled Formula / Cheat Sheet List (airy, high-contrast, never cramped) */
+.formula-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-input);
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+.formula-list > li {
+  padding: var(--space-sm) var(--space-md);
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+
+.formula-list > li:last-child {
+  border-bottom: 0;
 }
 
 .code-well-label {
@@ -438,7 +474,7 @@ html.dark .cobalt-dot-plate {
   text-align: left;
 }
 
-/* Keycap Controls & Buttons (Cobalt: quiet outline keycap + one filled accent keycap) */
+/* Keycap Controls & Buttons (Cobalt: clean quiet outline + one filled accent keycap) */
 .btn-key {
   display: inline-flex;
   align-items: center;
@@ -456,7 +492,6 @@ html.dark .cobalt-dot-plate {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: var(--shadow-key);
   transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 
@@ -466,8 +501,7 @@ html.dark .cobalt-dot-plate {
 }
 
 .btn-key:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: var(--shadow-key-press);
+  transform: translateY(1px);
 }
 
 .btn-key--primary {
@@ -670,8 +704,8 @@ html.dark .cobalt-dot-plate {
 .action-tile {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  justify-content: flex-start;
+  gap: var(--space-xs);
   padding: var(--space-lg);
   background: var(--color-paper-2);
   border: var(--rule-hair) solid var(--color-rule);
@@ -911,7 +945,6 @@ html.dark .diagram-plate figcaption {
 
 .plain-list {
   margin: 0;
-  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;

@@ -29,6 +29,8 @@
     userNotes: {}
   };
   let generatedSamples = {};
+  const expandedSolIds = new Set();
+  const expandedBlockIds = new Set();
 
   function iconSvg(name, size = 16) {
     const paths = {
@@ -47,6 +49,7 @@
 
   function cleanLabel(str) {
     return String(str || "")
+      .replace(/(\d)\s*[—–]\s*(\d)/g, "$1-$2")
       .replace(/\s*[—–]\s*/g, ": ")
       .replace(/\s*[•·]\s*/g, " / ");
   }
@@ -269,7 +272,9 @@
          `).join("")}</div>`
       : "";
 
-    const bodyHiddenCls = hideSolutionInitially ? "hidden" : (startOpen ? "" : "hidden");
+    const bodyHiddenCls = hideSolutionInitially
+      ? (expandedSolIds.has(q.id) ? "" : "hidden")
+      : (startOpen || expandedSolIds.has(q.id) ? "" : "hidden");
     const isExpanded = !bodyHiddenCls;
 
     return `
@@ -318,7 +323,7 @@
           </button>
         </div>
 
-        <div id="sol-${q.id}" class="${bodyHiddenCls} solution-body">
+        <div id="sol-${q.id}" class="${bodyHiddenCls} solution-body" ${isExpanded ? "" : "hidden"}>
           <div class="grid-2" style="gap: var(--space-sm);">
             <div class="well">
               <div class="well-title">2. السؤال طالب إيه؟</div>
@@ -657,9 +662,9 @@
                 <div class="well-title">ثانياً: مسألة للتدريب (الخطوات مخفية)</div>
                 <p class="prompt-pre">${escapeHtml(d.practiceProblem.promptEn)}</p>
                 <div>
-                  <button type="button" onclick="window.OS_APP.toggleBlock('prac-${d.id}', this)" aria-expanded="false" aria-controls="prac-${d.id}" class="btn-key">إظهار أو إخفاء خطوات الحل</button>
+                  <button type="button" onclick="window.OS_APP.toggleBlock('prac-${d.id}', this)" aria-expanded="${expandedBlockIds.has('prac-' + d.id) ? "true" : "false"}" aria-controls="prac-${d.id}" class="btn-key">إظهار أو إخفاء خطوات الحل</button>
                 </div>
-                <div id="prac-${d.id}" class="hidden stack-sm">
+                <div id="prac-${d.id}" class="${expandedBlockIds.has('prac-' + d.id) ? "" : "hidden"} stack-sm" ${expandedBlockIds.has('prac-' + d.id) ? "" : "hidden"}>
                   <ol class="step-list text-sm">
                     ${d.practiceProblem.stepsAr.map(s => `<li>${renderAr(s)}</li>`).join("")}
                   </ol>
@@ -691,10 +696,10 @@
                       </table>
                     </div>
                     <div>
-                      <button type="button" onclick="window.OS_APP.toggleBlock('gen-sol-${d.id}', this)" aria-expanded="false" aria-controls="gen-sol-${d.id}" class="btn-key">إظهار أو إخفاء الحل والخطوات</button>
+                      <button type="button" onclick="window.OS_APP.toggleBlock('gen-sol-${d.id}', this)" aria-expanded="${expandedBlockIds.has('gen-sol-' + d.id) ? "true" : "false"}" aria-controls="gen-sol-${d.id}" class="btn-key">إظهار أو إخفاء الحل والخطوات</button>
                     </div>
-                    <div id="gen-sol-${d.id}" class="hidden stack-sm">
-                      <ul class="code-well plain-list">
+                    <div id="gen-sol-${d.id}" class="${expandedBlockIds.has('gen-sol-' + d.id) ? "" : "hidden"} stack-sm" ${expandedBlockIds.has('gen-sol-' + d.id) ? "" : "hidden"}>
+                      <ul class="formula-list">
                         ${gen.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
                       </ul>
                       <div class="table-wrap">
@@ -771,9 +776,9 @@
                 <span class="chip chip--accent"><bdi>${escapeHtml(l.code)}</bdi></span>
                 ${priorityBadge(l.priority)}
               </div>
-              <div class="action-tile-title">${escapeHtml(l.titleAr)}</div>
-              <div class="text-xs text-muted ltr-block">${escapeHtml(l.title)}</div>
-              <div class="text-xs text-accent">الوزن بالامتحانات: <bdi>${escapeHtml(l.examWeight)}</bdi></div>
+              <div class="action-tile-title">${escapeHtml(cleanLabel(l.titleAr))}</div>
+              <div class="text-xs text-muted ltr-block">${escapeHtml(cleanLabel(l.title))}</div>
+              <div class="text-xs text-accent">الوزن بالامتحانات: <bdi>${escapeHtml(cleanLabel(l.examWeight))}</bdi></div>
             </a>
           `).join("")}
         </div>
@@ -904,7 +909,7 @@
         ${sections.map(sec => `
           <section class="panel">
             <h2>${escapeHtml(cleanLabel(sec.title))}</h2>
-            <ul class="code-well plain-list">
+            <ul class="formula-list">
               ${sec.items.map(it => `<li>${escapeHtml(it)}</li>`).join("")}
             </ul>
           </section>
@@ -979,15 +984,33 @@
     toggleSol: function (qId, btn) {
       const el = document.getElementById("sol-" + qId);
       if (el) {
-        const hidden = el.classList.toggle("hidden");
-        if (btn) btn.setAttribute("aria-expanded", hidden ? "false" : "true");
+        const shouldShow = el.hasAttribute("hidden") || el.classList.contains("hidden");
+        if (shouldShow) {
+          el.classList.remove("hidden");
+          el.removeAttribute("hidden");
+          expandedSolIds.add(qId);
+        } else {
+          el.classList.add("hidden");
+          el.setAttribute("hidden", "");
+          expandedSolIds.delete(qId);
+        }
+        if (btn) btn.setAttribute("aria-expanded", shouldShow ? "true" : "false");
       }
     },
     toggleBlock: function (elId, btn) {
       const el = document.getElementById(elId);
       if (el) {
-        const hidden = el.classList.toggle("hidden");
-        if (btn) btn.setAttribute("aria-expanded", hidden ? "false" : "true");
+        const shouldShow = el.hasAttribute("hidden") || el.classList.contains("hidden");
+        if (shouldShow) {
+          el.classList.remove("hidden");
+          el.removeAttribute("hidden");
+          expandedBlockIds.add(elId);
+        } else {
+          el.classList.add("hidden");
+          el.setAttribute("hidden", "");
+          expandedBlockIds.delete(elId);
+        }
+        if (btn) btn.setAttribute("aria-expanded", shouldShow ? "true" : "false");
       }
     },
     setFilter: function (key, val) {
@@ -1001,10 +1024,16 @@
     selectMockExam: function (id) {
       mockState.activeExamId = id;
       mockState.revealed = false;
+      expandedSolIds.clear();
       renderCurrentRoute();
     },
     toggleMockReveal: function () {
       mockState.revealed = !mockState.revealed;
+      expandedSolIds.clear();
+      const exam = (DATA.exams || []).find(e => e.id === mockState.activeExamId);
+      if (mockState.revealed && exam) {
+        (exam.questions || []).forEach(q => expandedSolIds.add(q.id));
+      }
       renderCurrentRoute({ preserveScroll: true });
     },
     saveMockNote: function (qId, val) {
@@ -1017,10 +1046,9 @@
     runGenerator: function (drillId) {
       const d = (DATA.drills || []).find(x => x.id === drillId);
       if (d) {
+        expandedBlockIds.delete("gen-sol-" + drillId);
         generatedSamples[drillId] = d.generate();
         renderCurrentRoute({ preserveScroll: true });
-        const sol = document.getElementById("gen-sol-" + drillId);
-        if (sol) sol.classList.add("hidden");
       }
     },
     clearMistakes: function () {
