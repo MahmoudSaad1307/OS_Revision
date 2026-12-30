@@ -184,6 +184,7 @@
       "final-jan-2024": "فاينال يناير 2024",
       "final-jan-2023": "فاينال يناير 2023",
       "final-feb-2022": "فاينال فبراير 2022",
+      "midterm-2026": "ميدتيرم 2026 (Term 1)",
       "midterm-v1-2025": "ميدتيرم 2025 (V1)",
       "midterm-retake-2025": "ميدتيرم 2025 (Retake)"
     };
@@ -196,7 +197,6 @@
     const links = [
       { href: "#/", label: "الرئيسية والإحصائيات", badge: "" },
       { href: "#/bank", label: "بنك الأسئلة", badge: `${ALL_QUESTIONS.length}` },
-      { href: "#/mock", label: "امتحان تجريبي (Mock)", badge: "3" },
       { href: "#/drills", label: "المسائل والمولدات", badge: `${(DATA.drills || []).length}` },
       { href: "#/mistakes", label: "أخطائي للمراجعة", badge: "" }
     ];
@@ -389,7 +389,7 @@
             <div class="cobalt-grid-content">
               <h1>بوابة التدريب للفاينال: <bdi>Operating Systems</bdi></h1>
               <p class="text-ink-2">
-                كل أسئلة 5 امتحانات فاينال و2 ميدتيرم محلولة سؤالاً بسؤال (<bdi class="num">${totalFound} / ${totalSolved}</bdi>)، مع محاكاة الامتحان، ومولدات المسائل الحسابية، وملخصات المحاضرات حسب الأولوية.
+                كل أسئلة 5 امتحانات فاينال و3 ميدتيرم محلولة سؤالاً بسؤال (<bdi class="num">${totalFound} / ${totalSolved}</bdi>)، مع محاكاة الامتحان، ومولدات المسائل الحسابية، وملخصات المحاضرات حسب الأولوية.
               </p>
               <div class="panel-head-row" style="padding-top: var(--space-xs);">
                 <div class="chip-row">

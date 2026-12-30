@@ -10,6 +10,7 @@ const files = [
   "exams_jan2024.js",
   "exams_jan2023.js",
   "exams_feb2022.js",
+  "exams_midterm2026.js",
   "exams_midterms2025.js",
   "drills_generators.js",
   "lectures_high_1.js",
@@ -247,6 +248,15 @@ check("Feb22 Q3A.3", S.solveBanker([[1],[2],[2],[4]], [[2],[6],[9],[5]], [0]).sa
   const refs = [[1,"r"],[2,"r"],[2,"w"],[1,"r"],[1,"r"],[4,"r"],[7,"r"],[4,"w"],[7,"w"],[8,"w"]].map(([p,op]) => ({ page: p, op }));
   const r = S.solvePageReplacement(refs, 3, "Clock", [0, 1, 2]);
   check("MRet_25 Q2C", { faults: r.faults, reads: r.reads, writes: r.writes, rs: r.finalRS }, { faults: 3, reads: 3, writes: 1, rs: [4, 7, 8] });
+})();
+
+// Midterm 2026
+check("M26 Q2A", { alloc: 30 + 10 + 20 + 10 + 20 + 10 + 20, bases: [120, 120 + 40, 120 + 40 + 20] }, { alloc: 120, bases: [120, 160, 180] });
+check("M26 Q2B", { frag: Math.pow(2, 11) - Math.pow(2, 9) * 2, hit: 10 + 100, miss: 10 + 2 * 100 + 100 }, { frag: 1024, hit: 110, miss: 310 });
+(function () {
+  const refs = [[1,"r"],[2,"r"],[2,"w"],[1,"r"],[1,"r"],[3,"r"],[7,"r"],[3,"w"],[7,"w"],[2,"r"]].map(([p,op]) => ({ page: p, op }));
+  const r = S.solvePageReplacement(refs, 3, "LRU", [0, 1, 2]);
+  check("M26 Q2C", { rs: r.finalRS, reads: r.reads, writes: r.writes, total: r.reads + r.writes }, { rs: [3, 7, 2], reads: 3, writes: 1, total: 4 });
 })();
 
 // === 2. Stress-test all 10 generators (50 iterations each) ===
