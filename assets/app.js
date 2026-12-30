@@ -386,7 +386,6 @@
                 كل أسئلة الفاينال والميدتيرم محلولة، مع محاكاة الامتحان ومولدات المسائل وملخصات المحاضرات.
               </p>
               <div class="chip-row" style="padding-top: var(--space-xs);">
-                <a href="#/mock" class="btn-key btn-key--primary">ابدأ امتحان تجريبي</a>
                 <a href="#/bank" class="btn-key">تصفح بنك الأسئلة</a>
               </div>
             </div>
@@ -421,11 +420,8 @@
           </div>
         </section>
 
-        <div class="grid-3">
-          <a href="#/mock" class="action-tile action-tile--lead">
-            <div class="action-tile-title">ابدأ امتحان تجريبي</div>
-            <p class="action-tile-desc">محاكاة آخر 3 فاينالات مع إخفاء الحلول حتى الانتهاء.</p>
-          </a>
+        <div class="grid-2">
+        
           <a href="#/drills" class="action-tile">
             <div class="action-tile-title">تدريب المسائل والمولدات</div>
             <p class="action-tile-desc">أمثلة محلولة ومسائل تدريب ومولدات بأرقام جديدة.</p>
