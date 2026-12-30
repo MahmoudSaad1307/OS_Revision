@@ -207,7 +207,6 @@
     const phase3Links = [
       { href: "#/lectures", label: "المحاضرات بالأولوية", badge: `${(DATA.lectures || []).length}` },
       { href: "#/cheatsheet", label: "ورقة القوانين (Cheat Sheet)", badge: "" },
-      { href: "#/plan", label: "خطة المذاكرة (6 أيام)", badge: "" }
     ];
 
     function linkHtml(item) {
