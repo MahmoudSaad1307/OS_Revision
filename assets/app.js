@@ -205,7 +205,7 @@
     const concQsCount = ALL_QUESTIONS.filter(isConcurrencyOrDeadlockQuestion).length;
     const links = [
       { href: "#/", label: "الرئيسية والإحصائيات", badge: "" },
-      { href: "#/concurrency-deadlocks", label: "التزامن والـ Semaphores والـ Deadlock", badge: `${concQsCount}` },
+      { href: "#/concurrency-deadlocks", label: "Concurrency, Semaphores & Deadlock", badge: `${concQsCount}` },
       { href: "#/bank", label: "بنك الأسئلة", badge: `${ALL_QUESTIONS.length}` },
       { href: "#/drills", label: "المسائل والمولدات", badge: `${(DATA.drills || []).length}` },
       { href: "#/mistakes", label: "أخطائي للمراجعة", badge: "" }
@@ -430,8 +430,8 @@
 
         <div class="grid-3">
           <a href="#/concurrency-deadlocks" class="action-tile action-tile--lead">
-            <div class="action-tile-title">دليل الـ Semaphores والـ Deadlocks</div>
-            <p class="action-tile-desc">كل أنماط وأسئلة شيت 6 وشيت 7 والامتحانات السابقة مشروحة بالعربي مع قوالب الحل.</p>
+            <div class="action-tile-title"><bdi>Concurrency, Semaphores &amp; Deadlocks</bdi></div>
+            <p class="action-tile-desc">ملخص مركز بالـ <bdi>English</bdi> لأهم 10 أنماط ومسائل <bdi>Sheet 6 &amp; 7</bdi> والفاينالات الستة.</p>
           </a>
           <a href="#/drills" class="action-tile">
             <div class="action-tile-title">تدريب المسائل والمولدات</div>
@@ -908,10 +908,10 @@
     const filteredPatterns = (G.patterns || []).filter(p => concPatFilter === "all" || p.category === concPatFilter);
 
     const subTabs = [
-      { id: "patterns", label: `الأنماط الذهبية (${(G.patterns || []).length})` },
-      { id: "coding", label: `مسائل الكود بالفاينالات (${(G.examCodingArchive || []).length})` },
-      { id: "sheets", label: "شرح شيت 6 وشيت 7 بالكامل" },
-      { id: "questions", label: `كل أسئلة الامتحانات المحلولة (${allConcQs.length})` }
+      { id: "patterns", label: `10 Patterns (${(G.patterns || []).length})` },
+      { id: "coding", label: `Final Coding (${(G.examCodingArchive || []).length}/6)` },
+      { id: "sheets", label: "Sheet 6 & Sheet 7 Summary" },
+      { id: "questions", label: `Past Questions (${allConcQs.length})` }
     ];
 
     let tabBody = "";
@@ -923,10 +923,10 @@
             ${(G.mentalModel || []).map(box => `
               <section class="panel">
                 <div class="panel-head-row">
-                  <h2>${escapeHtml(box.title)}</h2>
-                  <span class="chip chip--accent">${escapeHtml(box.tag)}</span>
+                  <h2><bdi>${escapeHtml(box.title)}</bdi></h2>
+                  <span class="chip chip--accent"><bdi>${escapeHtml(box.tag)}</bdi></span>
                 </div>
-                <ul class="step-list text-sm">
+                <ul class="step-list text-sm ltr-block">
                   ${box.pointsAr.map(pt => `<li>${renderAr(pt)}</li>`).join("")}
                 </ul>
               </section>
@@ -935,16 +935,16 @@
 
           <section class="panel">
             <div class="panel-head-row">
-              <h2>كتالوج الأنماط المتكررة في الشيتات والامتحانات</h2>
+              <h2><bdi>Master Pattern Catalog (Sheets + 6 Finals)</bdi></h2>
               <div class="chip-row">
                 ${[
-                  { id: "all", label: "كل الأنماط (10)" },
+                  { id: "all", label: "All (10)" },
                   { id: "semaphores", label: "Semaphores & Coding" },
                   { id: "concurrency", label: "Race & Lock Traces" },
                   { id: "deadlocks", label: "Deadlocks & Banker's" }
                 ].map(f => `
                   <button type="button" onclick="window.OS_APP.setConcPatFilter('${f.id}')" class="btn-mark ${concPatFilter === f.id ? "btn-mark--ok is-active" : ""}">
-                    <span>${escapeHtml(f.label)}</span>
+                    <span><bdi>${escapeHtml(f.label)}</bdi></span>
                   </button>
                 `).join("")}
               </div>
@@ -956,39 +956,40 @@
               <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
                 <div class="stack-sm" style="gap: var(--space-2xs);">
                   <div class="chip-row">
-                    <span class="chip chip--accent">${escapeHtml(p.badge)}</span>
+                    <span class="chip chip--accent"><bdi>${escapeHtml(p.badge)}</bdi></span>
                     ${p.seenIn.map(s => `<span class="chip"><bdi>${escapeHtml(s)}</bdi></span>`).join("")}
                   </div>
-                  <h2>${escapeHtml(p.title)}</h2>
+                  <h2><bdi>${escapeHtml(p.title)}</bdi></h2>
                 </div>
               </div>
 
-              <div class="well">
-                <div class="well-title">إزاي تكتشف النمط ده في ورقة الامتحان؟</div>
-                <div class="text-sm">${renderAr(p.whenToSpotAr)}</div>
+              <div class="grid-2" style="gap: var(--space-sm);">
+                <div class="well">
+                  <div class="well-title"><bdi>How to Spot It</bdi></div>
+                  <div class="text-sm ltr-block">${renderAr(p.whenToSpotAr)}</div>
+                </div>
+                <div class="well well--warn">
+                  <div class="well-title"><bdi>Exam Trap</bdi></div>
+                  <div class="text-sm ltr-block">${renderAr(p.trapAr)}</div>
+                </div>
               </div>
 
               <div class="well well--accent">
-                <div class="well-title">الفكرة ببساطة وخطوة بخطوة</div>
-                <div class="text-sm">${renderAr(p.ideaAr)}</div>
+                <div class="well-title"><bdi>Core Rule &amp; Method</bdi></div>
+                <div class="text-sm ltr-block">${renderAr(p.ideaAr)}</div>
               </div>
 
               <div class="code-well">
-                <div class="code-well-label">القالب الجاهز للحل (<bdi>Exam Blueprint</bdi>)</div>
+                <div class="code-well-label"><bdi>Exam Blueprint / Template</bdi></div>
                 <pre>${escapeHtml(p.templateCode)}</pre>
-              </div>
-
-              <div class="well well--warn">
-                <div class="well-title">الفخ والغلطات اللي بتوقع في الامتحان</div>
-                <div class="text-sm">${renderAr(p.trapAr)}</div>
               </div>
             </section>
           `).join("")}
 
           <section class="panel">
             <div class="well well--ok stack-sm">
-              <h2>مراجعة الـ 60 ثانية قبل تسليم ورقة الفاينال</h2>
-              <ol class="step-list text-sm">
+              <h2><bdi>60-Second Exam Checklist</bdi></h2>
+              <ol class="step-list text-sm ltr-block">
                 ${(G.checklistAr || []).map(c => `<li>${renderAr(c)}</li>`).join("")}
               </ol>
             </div>
@@ -999,8 +1000,8 @@
       tabBody = `
         <div class="stack-md">
           <section class="panel">
-            <h2>مقارنة شاملة لمسائل الكود الكبيرة (12–14 درجة) في الفاينالات الستة</h2>
-            <p class="text-sm text-ink-2">لاحظ كيف أن جميع مسائل الـ 12–14 درجة في تاريخ المادة مبنية على نفس القوالب (<bdi>Worker Queue + Fairness Array</bdi> أو <bdi>Precedence Fork-Join</bdi> أو <bdi>Check &amp; Go</bdi>). اضغط على أي مسألة لفتح الكود الكامل والشرح التفصيلي.</p>
+            <h2><bdi>All 6 Final Exam Semaphore Coding Problems (Side-by-Side Summary)</bdi></h2>
+            <p class="text-sm text-ink-2">كل مسائل الـ 12–14 درجة في الفاينالات الستة بنفس القوالب. اضغط <bdi>Open Full Solution</bdi> للكود الكامل.</p>
           </section>
 
           ${(G.examCodingArchive || []).map(item => `
@@ -1008,28 +1009,28 @@
               <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
                 <div class="stack-sm" style="gap: var(--space-2xs);">
                   <div class="chip-row">
-                    <span class="chip chip--accent">${escapeHtml(item.exam)}</span>
-                    <span class="chip chip--ok">${escapeHtml(item.patternUsed)}</span>
+                    <span class="chip chip--accent"><bdi>${escapeHtml(item.exam)}</bdi></span>
+                    <span class="chip chip--ok"><bdi>${escapeHtml(item.patternUsed)}</bdi></span>
                   </div>
-                  <h2>${escapeHtml(item.title)}</h2>
+                  <h2><bdi>${escapeHtml(item.title)}</bdi></h2>
                 </div>
-                <a href="#/question/${item.questionId}" class="btn-key btn-key--primary">افتح الكود والحل الكامل</a>
+                <a href="#/question/${item.questionId}" class="btn-key btn-key--primary"><bdi>Open Full Solution</bdi></a>
               </div>
 
               <div class="well">
-                <div class="well-title">ملخص فكرة المسألة</div>
-                <div class="text-sm">${renderAr(item.problemSummaryAr)}</div>
+                <div class="well-title"><bdi>Problem Idea</bdi></div>
+                <div class="text-sm ltr-block">${renderAr(item.problemSummaryAr)}</div>
               </div>
 
               <div class="well well--accent">
-                <div class="well-title">إزاي بنفكها لـ Protection + Synchronization + Fairness؟</div>
-                <ul class="step-list text-sm">
+                <div class="well-title"><bdi>Design Breakdown (Protection + Sync + Fairness)</bdi></div>
+                <ul class="step-list text-sm ltr-block">
                   ${item.whyThisSolutionAr.map(w => `<li>${renderAr(w)}</li>`).join("")}
                 </ul>
               </div>
 
               <div class="code-well">
-                <div class="code-well-label">الـ <bdi>Semaphores</bdi> وقيمها الابتدائية</div>
+                <div class="code-well-label"><bdi>Semaphores &amp; Initial Values</bdi></div>
                 <pre>${escapeHtml(item.keySemaphores)}</pre>
               </div>
             </section>
@@ -1047,9 +1048,9 @@
                   <div class="well stack-sm">
                     <div class="panel-head-row">
                       <span class="chip chip--accent"><bdi>${escapeHtml(it.code)}</bdi></span>
-                      <strong class="text-sm">${escapeHtml(it.topic)}</strong>
+                      <strong class="text-sm"><bdi>${escapeHtml(it.topic)}</bdi></strong>
                     </div>
-                    <div class="text-sm" style="line-height: 1.85;">${renderAr(it.summaryAr)}</div>
+                    <div class="text-sm ltr-block" style="line-height: 1.8;">${renderAr(it.summaryAr)}</div>
                   </div>
                 `).join("")}
               </div>
@@ -1089,8 +1090,8 @@
       <div class="stack-lg">
         <section class="panel">
           <div class="stack-sm">
-            <h1>${escapeHtml(G.titleAr)}</h1>
-            <p class="text-sm text-ink-2">${escapeHtml(G.subtitleAr)}</p>
+            <h1><bdi>${escapeHtml(G.titleAr)}</bdi></h1>
+            <p class="text-sm text-ink-2">${renderAr(G.subtitleAr)}</p>
           </div>
           <div class="stats-strip">
             ${(G.stats || []).map(st => `
