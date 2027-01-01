@@ -19,7 +19,8 @@ const files = [
   "lectures_med_low.js",
   "cheatsheet_plan.js",
   "exam_parts_guide.js",
-  "concurrency_deadlocks_guide.js"
+  "concurrency_deadlocks_guide.js",
+  "deadlock_visualizers.js"
 ];
 for (const f of files) {
   vm.runInContext(fs.readFileSync("./data/" + f, "utf8"), ctx);
@@ -413,6 +414,24 @@ for (const ex of DATA.exams) {
 }
 for (const item of ((DATA.concurrencyGuide || {}).examCodingArchive || [])) {
   assert(qIds.has(item.questionId), `Broken concurrencyGuide questionId -> ${item.questionId}`);
+}
+// Verify interactive Deadlock visualizers cover 100% of L09 exam questions
+const dlDemos = DATA.deadlockDemos || [];
+assert(dlDemos.length >= 10, `Expected >= 10 deadlockDemos, got ${dlDemos.length}`);
+const coveredL09 = new Set();
+for (const d of dlDemos) {
+  assert(d.id && Array.isArray(d.steps) && d.steps.length >= 3, `Invalid demo ${d.id}: needs >= 3 steps`);
+  for (const qid of (d.questionIds || [])) {
+    assert(qIds.has(qid), `Broken deadlockDemo questionId ${d.id} -> ${qid}`);
+    coveredL09.add(qid);
+  }
+}
+for (const ex of DATA.exams) {
+  for (const q of ex.questions) {
+    if (q.lecture === "L09") {
+      assert(coveredL09.has(q.id), `L09 Deadlock question ${q.id} is not linked to any interactive visualizer!`);
+    }
+  }
 }
 // Verify every single exam question maps to at least one of the 4 Exam Structure parts
 const coveredPartQs = new Set();

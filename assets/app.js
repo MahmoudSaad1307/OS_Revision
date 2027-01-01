@@ -31,9 +31,12 @@
   let generatedSamples = {};
   let partSubTab = "guide";    // "guide" | "questions"
   let partLecFilter = "all";   // "all" | "L01" | ...
-  let concSubTab = "patterns"; // "patterns" | "coding" | "sheets" | "questions"
+  let concSubTab = "patterns"; // "patterns" | "demos" | "coding" | "sheets" | "questions"
   let concPatFilter = "all";   // "all" | "concurrency" | "semaphores" | "deadlocks"
   let concQFilter = "all";     // "all" | "coding" | "deadlocks" | "traces"
+  let dlDemoFilter = "all";    // "all" | "rag" | "matrix" | "prevention"
+  let customBankerDemo = null;
+  const demoStepMap = {};
   const expandedSolIds = new Set();
   const expandedBlockIds = new Set();
 
@@ -297,6 +300,10 @@
       : (startOpen || expandedSolIds.has(q.id) ? "" : "hidden");
     const isExpanded = !bodyHiddenCls;
 
+    const dlDemo = findDeadlockDemoForQuestion(q.id);
+    const dlVizElId = "dlviz-" + q.id;
+    const dlVizExpanded = expandedBlockIds.has(dlVizElId);
+
     return `
       <article id="qcard-${q.id}" class="panel ${stateCls}">
         <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
@@ -331,12 +338,23 @@
           </div>
         ` : ""}
 
-        <div>
+        <div class="chip-row">
           <button type="button" onclick="window.OS_APP.toggleSol('${q.id}', this)" aria-expanded="${isExpanded ? "true" : "false"}" aria-controls="sol-${q.id}" class="btn-key">
             ${iconSvg("eye", 15)}
             <span>إظهار أو إخفاء الشرح والإجابة النموذجية</span>
           </button>
+          ${dlDemo ? `
+            <button type="button" onclick="window.OS_APP.toggleBlock('${dlVizElId}', this)" aria-expanded="${dlVizExpanded ? "true" : "false"}" aria-controls="${dlVizElId}" class="btn-key btn-key--primary">
+              <span>تشغيل الشرح التفاعلي بالرسم والمصفوفات (خطوة بخطوة)</span>
+            </button>
+          ` : ""}
         </div>
+
+        ${dlDemo ? `
+          <div id="${dlVizElId}" class="${dlVizExpanded ? "" : "hidden"}" ${dlVizExpanded ? "" : "hidden"}>
+            ${renderDeadlockDemoWidget(dlDemo, "q-" + q.id)}
+          </div>
+        ` : ""}
 
         <div id="sol-${q.id}" class="${bodyHiddenCls} solution-body" ${isExpanded ? "" : "hidden"}>
           <div class="grid-2" style="gap: var(--space-sm);">
@@ -1112,6 +1130,525 @@
     `;
   }
 
+  function getAllDeadlockDemos() {
+    const base = DATA.deadlockDemos || [];
+    return customBankerDemo ? [customBankerDemo, ...base] : base;
+  }
+
+  function findDeadlockDemoByKey(demoKey) {
+    const all = getAllDeadlockDemos();
+    const direct = all.find(d => d.id === demoKey);
+    if (direct) return direct;
+    // Question card key format: "q-<questionId>"
+    if (demoKey.startsWith("q-")) {
+      return findDeadlockDemoForQuestion(demoKey.slice(2));
+    }
+    return null;
+  }
+
+  function findDeadlockDemoForQuestion(qId) {
+    return (DATA.deadlockDemos || []).find(d => Array.isArray(d.questionIds) && d.questionIds.includes(qId)) || null;
+  }
+
+  function getResourceDotOffsets(count) {
+    if (count <= 1) return [{ dx: 0, dy: 0 }];
+    if (count === 2) return [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }];
+    return [{ dx: -15, dy: 0 }, { dx: 0, dy: 0 }, { dx: 15, dy: 0 }];
+  }
+
+  function clipToCircle(cx, cy, r, tx, ty) {
+    const dx = tx - cx, dy = ty - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: cx + (dx / len) * r, y: cy + (dy / len) * r };
+  }
+
+  function clipToRect(cx, cy, hw, hh, fx, fy) {
+    const dx = fx - cx, dy = fy - cy;
+    if (dx === 0 && dy === 0) return { x: cx, y: cy };
+    const sx = dx !== 0 ? hw / Math.abs(dx) : Infinity;
+    const sy = dy !== 0 ? hh / Math.abs(dy) : Infinity;
+    const t = Math.min(sx, sy);
+    return { x: cx + dx * t, y: cy + dy * t };
+  }
+
+  function renderRagSvg(demo, step, uid) {
+    const nodeMap = {};
+    (demo.nodes || []).forEach(n => { nodeMap[n.id] = n; });
+    const doneSet = new Set(step.doneNodes || []);
+    const activeSet = new Set(step.activeNodes || []);
+    const deadSet = new Set(step.deadNodes || []);
+    const removedSet = new Set(step.removedEdges || []);
+    const hiSet = new Set(step.highlightEdges || []);
+    const cycleSet = new Set(step.cycleEdges || []);
+    const procR = 24;
+    const resHW = 30, resHH = 23;
+
+    const edgesSvg = (demo.edges || []).map(e => {
+      const a = nodeMap[e.from];
+      const b = nodeMap[e.to];
+      if (!a || !b) return "";
+      let p1, p2;
+      if (e.kind === "alloc") {
+        const dots = getResourceDotOffsets(a.instances || 1);
+        const off = dots[e.dot || 0] || { dx: 0, dy: 0 };
+        p1 = { x: a.x + off.dx, y: a.y + off.dy };
+        p2 = clipToCircle(b.x, b.y, procR + 4, p1.x, p1.y);
+      } else {
+        p1 = clipToCircle(a.x, a.y, procR, b.x, b.y);
+        p2 = clipToRect(b.x, b.y, resHW + 4, resHH + 4, a.x, a.y);
+      }
+      let cls = "svg-edge" + (e.kind === "req" ? " is-req" : "");
+      let marker = `arr-norm-${uid}`;
+      if (removedSet.has(e.id)) {
+        cls += " is-removed";
+      } else if (cycleSet.has(e.id)) {
+        cls += " is-cycle";
+        marker = `arr-cyc-${uid}`;
+      } else if (hiSet.has(e.id)) {
+        cls += step.tone === "ok" ? " is-ok" : " is-highlight";
+        marker = step.tone === "ok" ? `arr-ok-${uid}` : `arr-hi-${uid}`;
+      }
+      return `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" class="${cls}" marker-end="url(#${marker})" />`;
+    }).join("");
+
+    const nodesSvg = (demo.nodes || []).map(n => {
+      if (n.type === "proc") {
+        let cls = "svg-proc-fill";
+        let lblCls = "svg-label";
+        if (deadSet.has(n.id)) { cls += " is-dead"; lblCls += " svg-label-bad"; }
+        else if (doneSet.has(n.id)) { cls += " is-done"; lblCls += " svg-label-ok"; }
+        else if (activeSet.has(n.id)) { cls += " is-active"; lblCls += " svg-label-accent"; }
+        return `
+          <g>
+            <circle cx="${n.x}" cy="${n.y}" r="${procR}" class="${cls}" />
+            <text x="${n.x}" y="${n.y}" class="${lblCls}">${escapeHtml(n.id)}</text>
+            ${doneSet.has(n.id) ? `<text x="${n.x + procR - 2}" y="${n.y - procR + 4}" class="svg-label-sm svg-label-ok">✓</text>` : ""}
+          </g>
+        `;
+      }
+      const dots = getResourceDotOffsets(n.instances || 1);
+      const isFreeRes = (demo.edges || []).filter(e => e.from === n.id && !removedSet.has(e.id)).length < (n.instances || 1);
+      return `
+        <g>
+          <rect x="${n.x - resHW}" y="${n.y - resHH}" width="${resHW * 2}" height="${resHH * 2}" rx="5" class="svg-res-fill ${isFreeRes ? "is-free" : ""}" />
+          <text x="${n.x}" y="${n.y - resHH - 10}" class="svg-label-sm">${escapeHtml(n.id)}${n.instances > 1 ? ` (${n.instances})` : ""}</text>
+          ${dots.map((d, di) => {
+            const used = (demo.edges || []).some(e => e.from === n.id && e.kind === "alloc" && (e.dot || 0) === di && !removedSet.has(e.id));
+            return `<circle cx="${n.x + d.dx}" cy="${n.y + d.dy}" r="4.5" class="svg-dot ${used ? "" : "is-free"}" />`;
+          }).join("")}
+        </g>
+      `;
+    }).join("");
+
+    return `
+      <svg viewBox="${escapeHtml(demo.viewBox || "0 0 560 310")}" class="rag-svg" role="img" aria-label="${escapeHtml(demo.title)}">
+        <defs>
+          <marker id="arr-norm-${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--color-ink-2);" />
+          </marker>
+          <marker id="arr-hi-${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--color-accent);" />
+          </marker>
+          <marker id="arr-ok-${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--color-ok);" />
+          </marker>
+          <marker id="arr-cyc-${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--color-bad);" />
+          </marker>
+        </defs>
+        ${edgesSvg}
+        ${nodesSvg}
+      </svg>
+      <div class="rag-legend">
+        <span class="rag-legend-item"><span class="rag-swatch rag-swatch--circle"></span> Process</span>
+        <span class="rag-legend-item"><span class="rag-swatch"></span> Resource (dots = instances)</span>
+        <span class="rag-legend-item">─── R → P (Held / Allocated)</span>
+        <span class="rag-legend-item">╌╌╌ P → R (Requested)</span>
+        <span class="rag-legend-item"><span class="rag-swatch rag-swatch--bad"></span> Deadlock Cycle</span>
+        <span class="rag-legend-item"><span class="rag-swatch rag-swatch--ok"></span> Finished / Free</span>
+      </div>
+    `;
+  }
+
+  function renderMatrixBoard(demo, step) {
+    const m = (demo.resNames || []).length;
+    const isTextSecondCol = step.maxOrInfo && step.maxOrInfo[0] && typeof step.maxOrInfo[0][0] === "string";
+    const blockedSet = new Set(step.blockedRows || []);
+    const workChanged = Array.isArray(step.prevWork) && JSON.stringify(step.prevWork) !== JSON.stringify(step.work);
+    const workPillCls = step.tone === "bad" ? "vec-pill--bad" : (step.tone === "ok" ? "vec-pill--ok" : "vec-pill--work");
+
+    const rowsHtml = (demo.procs || []).map((pname, i) => {
+      const done = Boolean((step.finish || [])[i]);
+      const blocked = blockedSet.has(i);
+      const active = step.activeRow === i;
+      const trCls = blocked ? "row-blocked" : (done ? "row-done" : (active ? "row-active" : ""));
+      const needVec = step.needOrReq[i] || [];
+      const fitsWork = needVec.every((v, j) => v <= step.work[j]);
+      let checkCell = done ? "Done" : (fitsWork ? "✓ ≤ Work" : "✕ > Work");
+      if (blocked && !done && !fitsWork) checkCell = "✕ Blocked";
+
+      return `
+        <tr class="${trCls}">
+          <td class="proc-cell">${escapeHtml(pname)}</td>
+          ${(step.alloc[i] || []).map((val, j) => `<td class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(val)}</td>`).join("")}
+          ${isTextSecondCol
+            ? `<td class="col-group-sep">${escapeHtml((step.maxOrInfo[i] || [""])[0])}</td>`
+            : (step.maxOrInfo[i] || []).map((val, j) => `<td class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(val)}</td>`).join("")
+          }
+          ${needVec.map((val, j) => `<td class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(val)}</td>`).join("")}
+          <td class="col-group-sep">${escapeHtml(checkCell)}</td>
+          <td class="col-group-sep">${done ? "✓ true" : (blocked ? "✕ stuck" : "false")}</td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <div class="matrix-board">
+        <div class="matrix-vec-strip">
+          <span class="vec-pill"><strong>Total:</strong> [${(demo.totalVec || []).join(", ")}]</span>
+          <span class="vec-pill ${workPillCls}">
+            <strong>Available / Work (${(demo.resNames || []).join(", ")}):</strong>
+            ${workChanged ? `[${step.prevWork.join(", ")}] → [${step.work.join(", ")}]` : `[${step.work.join(", ")}]`}
+          </span>
+          <span class="chip">${escapeHtml(demo.mode || "Matrix")}</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Proc</th>
+                <th colspan="${m}" class="col-group-sep">Allocation</th>
+                <th colspan="${isTextSecondCol ? 1 : m}" class="col-group-sep">${escapeHtml(demo.secondColTitle || "Max")}</th>
+                <th colspan="${m}" class="col-group-sep">${escapeHtml(demo.thirdColTitle || "Need")}</th>
+                <th rowspan="2" class="col-group-sep">Check</th>
+                <th rowspan="2" class="col-group-sep">Finish</th>
+              </tr>
+              <tr>
+                ${demo.resNames.map((r, j) => `<th class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(r)}</th>`).join("")}
+                ${isTextSecondCol
+                  ? `<th class="col-group-sep">Rule</th>`
+                  : demo.resNames.map((r, j) => `<th class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(r)}</th>`).join("")
+                }
+                ${demo.resNames.map((r, j) => `<th class="${j === 0 ? "col-group-sep" : ""}">${escapeHtml(r)}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="matrix-seq-bar">
+          <strong>${demo.mode === "Deadlock Detection" ? "Cleared / Finished:" : "Safe Sequence:"}</strong>
+          ${(step.seq || []).length
+            ? step.seq.map((s, idx) => `<span class="chip chip--ok">${escapeHtml(s)}</span>${idx < step.seq.length - 1 ? "<span>→</span>" : ""}`).join("")
+            : `<span class="text-muted">${step.tone === "bad" ? "لا يوجد تسلسل آمن (UNSAFE / DEADLOCK)" : "لسه مفيش عملية خلصت في الخطوة دي"}</span>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPreventionScene(demo, step, uid) {
+    const t = step.sceneType;
+    if (t === "philosophers-5" || t === "philosophers-4" || t === "philosophers-cascade") {
+      const cx = 250, cy = 155, tableR = 66, philR = 116, forkR = 88;
+      const deg = i => (-90 + i * 72) * (Math.PI / 180);
+      const philPts = [0, 1, 2, 3, 4].map(i => ({ x: cx + Math.cos(deg(i)) * philR, y: cy + Math.sin(deg(i)) * philR }));
+      const forkPts = [0, 1, 2, 3, 4].map(i => {
+        const a = (-90 + i * 72 + 36) * (Math.PI / 180);
+        return { x: cx + Math.cos(a) * forkR, y: cy + Math.sin(a) * forkR };
+      });
+
+      const isFive = t === "philosophers-5";
+      const isFour = t === "philosophers-4";
+      const isCascade = t === "philosophers-cascade";
+
+      const lines = [];
+      for (let i = 0; i < 5; i++) {
+        if (!isFive && i === 4) continue;
+        const p = philPts[i];
+        const leftFork = forkPts[i];
+        const rightFork = forkPts[(i + 4) % 5];
+        if (isFive) {
+          lines.push(`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${leftFork.x.toFixed(1)}" y2="${leftFork.y.toFixed(1)}" class="svg-edge is-cycle" />`);
+          lines.push(`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${rightFork.x.toFixed(1)}" y2="${rightFork.y.toFixed(1)}" class="svg-edge is-req is-cycle" />`);
+        } else if (isFour) {
+          if (i === 3) {
+            lines.push(`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${forkPts[3].x.toFixed(1)}" y2="${forkPts[3].y.toFixed(1)}" class="svg-edge is-ok" />`);
+            lines.push(`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${forkPts[4].x.toFixed(1)}" y2="${forkPts[4].y.toFixed(1)}" class="svg-edge is-ok" />`);
+          } else {
+            lines.push(`<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${leftFork.x.toFixed(1)}" y2="${leftFork.y.toFixed(1)}" class="svg-edge is-highlight" />`);
+          }
+        }
+      }
+
+      return `
+        <svg viewBox="0 0 500 310" class="rag-svg" role="img" aria-label="${escapeHtml(step.title)}">
+          <circle cx="${cx}" cy="${cy}" r="${tableR}" class="svg-res-fill" />
+          <text x="${cx}" y="${cy - 8}" class="svg-label-sm">${isFive ? "5 Seated" : "room = 4"}</text>
+          <text x="${cx}" y="${cy + 10}" class="svg-label-sm ${isFive ? "svg-label-bad" : "svg-label-ok"}">${isFive ? "DEADLOCK" : "5 Forks"}</text>
+          ${lines.join("")}
+          ${forkPts.map((f, i) => {
+            const free = (!isFive && i === 4 && isFour) || isCascade;
+            return `
+              <rect x="${f.x - 16}" y="${f.y - 12}" width="32" height="24" rx="4" class="svg-res-fill ${free ? "is-free" : ""}" />
+              <text x="${f.x}" y="${f.y}" class="svg-label-sm ${free ? "svg-label-ok" : ""}">F${i}</text>
+            `;
+          }).join("")}
+          ${philPts.map((p, i) => {
+            let cls = "svg-proc-fill";
+            let lbl = `P${i}`;
+            let lblCls = "svg-label";
+            if (!isFive && i === 4) { cls += " is-empty"; lbl = "Empty"; lblCls = "svg-label-sm"; }
+            else if (isFive) { cls += " is-dead"; lblCls += " svg-label-bad"; }
+            else if (isFour && i === 3) { cls += " is-done"; lbl = "P3 ✓"; lblCls += " svg-label-ok"; }
+            else if (isCascade) { cls += " is-done"; lbl = `P${i} ✓`; lblCls += " svg-label-ok"; }
+            else { cls += " is-active"; lblCls += " svg-label-accent"; }
+            return `
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="24" class="${cls}" />
+              <text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" class="${lblCls}">${lbl}</text>
+            `;
+          }).join("")}
+        </svg>
+        <div class="rag-legend">
+          <span class="rag-legend-item"><span class="rag-swatch rag-swatch--ok"></span> Eating / Free Fork</span>
+          <span class="rag-legend-item"><span class="rag-swatch rag-swatch--accent"></span> Holding 1 Fork (Hold &amp; Wait still active!)</span>
+          <span class="rag-legend-item"><span class="rag-swatch rag-swatch--bad"></span> Closed Circular Wait</span>
+        </div>
+      `;
+    }
+
+    if (t === "tapes-7-n3" || t === "tapes-7-n4") {
+      const slots = t === "tapes-7-n3"
+        ? [
+            { id: "T1", owner: "P1", cls: "tape-slot--p1" },
+            { id: "T2", owner: "P1", cls: "tape-slot--p1" },
+            { id: "T3", owner: "P2", cls: "tape-slot--p2" },
+            { id: "T4", owner: "P2", cls: "tape-slot--p2" },
+            { id: "T5", owner: "P3", cls: "tape-slot--p3" },
+            { id: "T6", owner: "P3", cls: "tape-slot--p3" },
+            { id: "T7", owner: "FREE ★", cls: "tape-slot--free" }
+          ]
+        : [
+            { id: "T1", owner: "P1", cls: "tape-slot--p1" },
+            { id: "T2", owner: "P1", cls: "tape-slot--p1" },
+            { id: "T3", owner: "P2", cls: "tape-slot--p2" },
+            { id: "T4", owner: "P2", cls: "tape-slot--p2" },
+            { id: "T5", owner: "P3", cls: "tape-slot--p3" },
+            { id: "T6", owner: "P3", cls: "tape-slot--p3" },
+            { id: "T7", owner: "P4", cls: "tape-slot--p4" }
+          ];
+      return `
+        <div class="stack-sm">
+          <div class="text-xs text-muted" style="text-align: center;">
+            <bdi>R = 7 tape drives | Each process needs max k = 3 | Worst case before finishing = k - 1 = 2</bdi>
+          </div>
+          <div class="tape-row">
+            ${slots.map(s => `<div class="tape-slot ${s.cls}"><span>${s.id}</span><span>${s.owner}</span></div>`).join("")}
+          </div>
+          <div class="matrix-seq-bar" style="justify-content: center;">
+            ${t === "tapes-7-n3"
+              ? `<span class="chip chip--ok">T7 FREE ⇒ Any process reaches 3, finishes &amp; releases all!</span>`
+              : `<span class="chip chip--bad">0 FREE drives ⇒ P1, P2, P3, P4 all blocked (Deadlock!)</span>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    if (t === "prev-disk-all") {
+      return `
+        <div class="prev-grid">
+          <div class="prev-box">
+            <span class="chip chip--ok">Jan 2026 Q3A.1a</span>
+            <strong class="text-sm">Disk Space: All-or-Nothing Loader</strong>
+            <div class="text-xs text-muted">إذا كل المساحة المطلوبة متاحة → حمّل العملية كاملة. وإلا → متحملهاش خالص (0 حجز جزئي).</div>
+            <div class="chip chip--accent">Breaks: b. Hold &amp; Wait</div>
+          </div>
+          <div class="prev-box">
+            <span class="chip chip--ok">Jan 2024 Q3A.1</span>
+            <strong class="text-sm">All 3 Equivalent Rules</strong>
+            <div class="text-xs text-muted">a) Request all before execution<br>b) Hold no others when requesting<br>c) Request only when holding none</div>
+            <div class="chip chip--accent">Answer: d. All of the choices</div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="prev-grid">
+        <div class="prev-box">
+          <span class="chip chip--warn">Jan 2026 Q3A.1c • L09 S39 Opt2</span>
+          <strong class="text-sm">Free / Undo RAM &amp; Reacquire</strong>
+          <div class="text-xs text-muted">لو مفيش مكان يكمل حجز البلوك الكبير → العملية تفك اللي حجزته (<code>undo</code>) وتطلبه من الأول لاحقاً.</div>
+          <div class="chip chip--accent">Breaks: c. Non preemption</div>
+        </div>
+        <div class="prev-box">
+          <span class="chip chip--warn">Jan 2026 Q3A.1d • L09 S39 Opt1</span>
+          <strong class="text-sm">Kernel Suspends Process to Disk</strong>
+          <div class="text-xs text-muted">لو الرام خلصت (<code>Out-of-Memory</code>) → الـ OS يعمل <code>suspend</code> لعملية على الديسك ويسحب الرام بتاعتها بالقوة.</div>
+          <div class="chip chip--accent">Breaks: c. Non preemption</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDeadlockDemoWidget(demo, keyPrefix) {
+    const demoKey = keyPrefix || demo.id;
+    const steps = demo.steps || [];
+    const maxIdx = Math.max(0, steps.length - 1);
+    const curIdx = Math.min(Math.max(0, demoStepMap[demoKey] || 0), maxIdx);
+    const step = steps[curIdx] || { title: "", explainAr: "" };
+    const safeDomId = "viz-widget-" + demoKey.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const uid = demoKey.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+    let stageHtml = "";
+    if (demo.kind === "rag") stageHtml = renderRagSvg(demo, step, uid);
+    else if (demo.kind === "matrix") stageHtml = renderMatrixBoard(demo, step);
+    else stageHtml = renderPreventionScene(demo, step, uid);
+
+    const statusCls = step.tone === "ok" ? "chip--ok" : (step.tone === "bad" ? "chip--bad" : (step.tone === "warn" ? "chip--warn" : "chip--accent"));
+    const expWellCls = step.tone === "ok" ? "well--ok" : (step.tone === "bad" ? "well--bad" : (step.tone === "warn" ? "well--warn" : "well--accent"));
+
+    return `
+      <div id="${safeDomId}" class="viz-card">
+        <div class="viz-header">
+          <div class="stack-sm" style="gap: var(--space-2xs);">
+            <div class="chip-row">
+              <span class="chip chip--accent"><bdi>${escapeHtml(demo.examBadge || "")}</bdi></span>
+              ${demo.sheetBadge ? `<span class="chip"><bdi>${escapeHtml(demo.sheetBadge)}</bdi></span>` : ""}
+            </div>
+            <h3>${escapeHtml(demo.title)}</h3>
+          </div>
+          <span class="chip ${statusCls}"><bdi>${escapeHtml(step.statusBadge || `Step ${curIdx + 1}/${steps.length}`)}</bdi></span>
+        </div>
+
+        ${demo.summaryAr ? `<p class="text-xs text-muted" style="line-height: 1.7;">${renderAr(demo.summaryAr)}</p>` : ""}
+
+        <div class="viz-stage">
+          ${stageHtml}
+        </div>
+
+        <div class="well ${expWellCls} stack-sm" style="gap: var(--space-2xs);">
+          <div class="well-title">${escapeHtml(step.title)}</div>
+          <div class="text-sm" style="line-height: 1.85;">${renderAr(step.explainAr)}</div>
+        </div>
+
+        <div class="viz-controls">
+          <div class="chip-row">
+            <button type="button" onclick="window.OS_APP.stepDemo('${demoKey}', 0)" ${curIdx === 0 ? "disabled" : ""} class="btn-mark">⏮ البداية</button>
+            <button type="button" onclick="window.OS_APP.stepDemo('${demoKey}', ${curIdx - 1})" ${curIdx === 0 ? "disabled" : ""} class="btn-mark">◀ السابق</button>
+          </div>
+          <div class="viz-step-dots" role="group" aria-label="خطوات الشرح">
+            ${steps.map((_, i) => `
+              <button type="button" onclick="window.OS_APP.stepDemo('${demoKey}', ${i})" class="viz-step-dot ${i === curIdx ? "is-active" : (i < curIdx ? "is-done" : "")}" aria-label="خطوة ${i + 1}">${i + 1}</button>
+            `).join("")}
+          </div>
+          <div class="chip-row">
+            <span class="text-xs text-muted num">خطوة ${curIdx + 1} من ${steps.length}</span>
+            <button type="button" onclick="window.OS_APP.stepDemo('${demoKey}', ${curIdx + 1})" ${curIdx >= maxIdx ? "disabled" : ""} class="btn-mark btn-mark--ok is-active">التالي ▶</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildCustomBankerDemo() {
+    const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const procs = ["P0", "P1", "P2", "P3"];
+    const resNames = ["A", "B", "C"];
+    const alloc = procs.map(() => [rand(0, 2), rand(0, 2), rand(0, 2)]);
+    const need = procs.map(() => [rand(1, 3), rand(1, 3), rand(1, 3)]);
+    const max = procs.map((_, i) => resNames.map((__, j) => alloc[i][j] + need[i][j]));
+    const initAvail = [rand(1, 3), rand(1, 3), rand(1, 3)];
+    const totalVec = resNames.map((_, j) => alloc.reduce((s, r) => s + r[j], 0) + initAvail[j]);
+
+    const steps = [{
+      title: "الخطوة 1: احسب Available و Need = Max - Alloc",
+      explainAr: `• المعطى: Total = \`[${totalVec.join(", ")}]\` و Available = \`[${initAvail.join(", ")}]\`.\n• نطرح \`Max - Alloc\` لكل صف عشان نجيب مصفوفة \`Need\` ونبدأ ندور على عملية \`Need <= Work\`.`,
+      alloc,
+      maxOrInfo: max,
+      needOrReq: need,
+      prevWork: null,
+      work: [...initAvail],
+      finish: [false, false, false, false],
+      activeRow: -1,
+      seq: [],
+      statusBadge: `Available = [${initAvail.join(", ")}]`
+    }];
+
+    const work = [...initAvail];
+    const finish = [false, false, false, false];
+    const seq = [];
+    let progressed = true;
+    while (progressed) {
+      progressed = false;
+      for (let i = 0; i < procs.length; i++) {
+        if (!finish[i] && need[i].every((v, j) => v <= work[j])) {
+          const prevW = [...work];
+          finish[i] = true;
+          for (let j = 0; j < resNames.length; j++) work[j] += alloc[i][j];
+          seq.push(procs[i]);
+          steps.push({
+            title: `الخطوة ${steps.length + 1}: تشغيل ${procs[i]} لأن Need [${need[i].join(",")}] <= Work [${prevW.join(",")}]`,
+            explainAr: `العملية **\`${procs[i]}\`** طلبها أقل أو يساوي المتاح!\nتخلص شغلها وترجع الـ \`Alloc [${alloc[i].join(", ")}]\` على \`Work\` ← يصبح **\`Work = [${work.join(", ")}]\`**!`,
+            alloc,
+            maxOrInfo: max,
+            needOrReq: need,
+            prevWork: prevW,
+            work: [...work],
+            finish: [...finish],
+            activeRow: i,
+            seq: [...seq],
+            statusBadge: `${procs[i]} خلصت ← Work: [${prevW.join(",")}] → [${work.join(",")}]`,
+            tone: finish.every(Boolean) ? "ok" : undefined
+          });
+          progressed = true;
+        }
+      }
+    }
+
+    if (!finish.every(Boolean)) {
+      const stuck = [];
+      finish.forEach((f, i) => { if (!f) stuck.push(i); });
+      steps.push({
+        title: `الخطوة ${steps.length + 1}: مفيش ولا عملية تانية Need <= Work — UNSAFE!`,
+        explainAr: `توقفنا عند \`Work = [${work.join(", ")}]\` ومفيش أي عملية متبقية تقدر تكمل (\`${stuck.map(i => procs[i]).join(", ")}\`). إذن الحالة **UNSAFE (خطر Deadlock)**!`,
+        alloc,
+        maxOrInfo: max,
+        needOrReq: need,
+        prevWork: [...work],
+        work: [...work],
+        finish: [...finish],
+        activeRow: stuck[0],
+        blockedRows: stuck,
+        seq: [...seq],
+        statusBadge: "UNSAFE State (لا يوجد تسلسل آمن كامل)",
+        tone: "bad"
+      });
+    }
+
+    return {
+      id: "mat-custom-gen",
+      category: "matrix",
+      examBadge: "مسألة مولّدة عشوائياً",
+      sheetBadge: "4 Procs × 3 Resources (A, B, C)",
+      title: "تدريب Banker's Matrix بأرقام جديدة (خطوة بخطوة)",
+      questionIds: [],
+      summaryAr: "اضغط التالي ▶ وشوف كل خطوة طرح `Need = Max - Alloc` وإضافة `Alloc` على `Work`، أو ولّد أرقام جديدة للتدريب!",
+      kind: "matrix",
+      mode: "Banker's Practice",
+      resNames,
+      totalVec,
+      procs,
+      secondColTitle: "Max Claim",
+      thirdColTitle: "Need (Max - Alloc)",
+      steps
+    };
+  }
+
   function isConcurrencyOrDeadlockQuestion(q) {
     if (["L07", "L08", "L09"].includes(q.lecture)) return true;
     const blob = `${q.topic} ${q.sectionName} ${q.questionText}`.toLowerCase();
@@ -1132,12 +1669,23 @@
 
     const filteredPatterns = (G.patterns || []).filter(p => concPatFilter === "all" || p.category === concPatFilter);
 
+    const allDemos = getAllDeadlockDemos();
+    const filteredDemos = allDemos.filter(d => dlDemoFilter === "all" || d.category === dlDemoFilter);
+
     const subTabs = [
       { id: "patterns", label: `الأنماط وخطوات الحل (${(G.patterns || []).length})` },
+      { id: "demos", label: `محاكي الـ Deadlocks التفاعلي (${(DATA.deadlockDemos || []).length})` },
       { id: "coding", label: `مسائل الكود بالفاينالات (${(G.examCodingArchive || []).length}/6)` },
       { id: "sheets", label: "ملخص شيت 6 وشيت 7" },
       { id: "questions", label: `كل أسئلة الامتحانات (${allConcQs.length})` }
     ];
+
+    const patternDemoMap = {
+      "pat-7": "scene-dining-2026",
+      "pat-8": "scene-prev-maxn",
+      "pat-9": "rag-fin23-a",
+      "pat-10": "mat-fin22-banker"
+    };
 
     let tabBody = "";
 
@@ -1208,6 +1756,14 @@
                 <div class="code-well-label">القالب / القانون الجاهز (<bdi>Exam Blueprint</bdi>)</div>
                 <pre>${escapeHtml(p.templateCode)}</pre>
               </div>
+
+              ${patternDemoMap[p.id] ? `
+                <div>
+                  <button type="button" onclick="window.OS_APP.openDemoForPattern('${patternDemoMap[p.id]}')" class="btn-key btn-key--primary">
+                    <span>جرّب المحاكي التفاعلي خطوة بخطوة (رسم ومصفوفات)</span>
+                  </button>
+                </div>
+              ` : ""}
             </section>
           `).join("")}
 
@@ -1219,6 +1775,39 @@
               </ol>
             </div>
           </section>
+        </div>
+      `;
+    } else if (concSubTab === "demos") {
+      tabBody = `
+        <div class="stack-md">
+          <section class="panel">
+            <div class="panel-head-row">
+              <div class="stack-sm" style="gap: var(--space-2xs);">
+                <h2>محاكي أسئلة الـ Deadlocks التفاعلي (رسومات RAG + مصفوفات Banker's &amp; Detection)</h2>
+                <p class="text-sm text-muted">اضغط «التالي ▶» و«◀ السابق» عشان تشوف كل سهم وكل صف في المصفوفة وهو بيتحل خطوة بخطوة!</p>
+              </div>
+              <button type="button" onclick="window.OS_APP.genInteractiveBanker()" class="btn-key btn-key--primary">
+                ${iconSvg("shuffle", 15)}
+                <span>ولّد مسألة مصفوفات Banker جديدة بالخطوات</span>
+              </button>
+            </div>
+            <div class="chip-row">
+              ${[
+                { id: "all", label: `الكل (${allDemos.length})` },
+                { id: "rag", label: "رسومات RAG (4)" },
+                { id: "matrix", label: "مصفوفات Banker's & Detection" },
+                { id: "prevention", label: "ترابيزة الفلاسفة و Prevention (2)" }
+              ].map(f => `
+                <button type="button" onclick="window.OS_APP.setDlDemoFilter('${f.id}')" class="btn-mark ${dlDemoFilter === f.id ? "btn-mark--ok is-active" : ""}">
+                  <span>${escapeHtml(f.label)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </section>
+
+          <div class="stack-md">
+            ${filteredDemos.map(d => renderDeadlockDemoWidget(d, d.id)).join("")}
+          </div>
         </div>
       `;
     } else if (concSubTab === "coding") {
@@ -1504,6 +2093,43 @@
     setConcQFilter: function (val) {
       concQFilter = val;
       renderCurrentRoute({ preserveScroll: true });
+    },
+    stepDemo: function (demoKey, nextIdx) {
+      const demo = findDeadlockDemoByKey(demoKey);
+      if (!demo) return;
+      const clamped = Math.min(Math.max(0, nextIdx), Math.max(0, (demo.steps || []).length - 1));
+      demoStepMap[demoKey] = clamped;
+      const safeDomId = "viz-widget-" + demoKey.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const existing = document.getElementById(safeDomId);
+      if (existing) {
+        existing.outerHTML = renderDeadlockDemoWidget(demo, demoKey);
+      } else {
+        renderCurrentRoute({ preserveScroll: true });
+      }
+    },
+    setDlDemoFilter: function (val) {
+      dlDemoFilter = val;
+      renderCurrentRoute({ preserveScroll: true });
+    },
+    openDemoForPattern: function (demoId) {
+      concSubTab = "demos";
+      dlDemoFilter = "all";
+      renderCurrentRoute({ preserveScroll: true });
+      setTimeout(() => {
+        const el = document.getElementById("viz-widget-" + demoId.replace(/[^a-zA-Z0-9_-]/g, "_"));
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 30);
+    },
+    genInteractiveBanker: function () {
+      customBankerDemo = buildCustomBankerDemo();
+      demoStepMap[customBankerDemo.id] = 0;
+      dlDemoFilter = "all";
+      concSubTab = "demos";
+      renderCurrentRoute({ preserveScroll: true });
+      setTimeout(() => {
+        const el = document.getElementById("viz-widget-" + customBankerDemo.id);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 30);
     }
   };
 
