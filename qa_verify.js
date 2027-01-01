@@ -17,7 +17,8 @@ const files = [
   "lectures_high_1.js",
   "lectures_high_2.js",
   "lectures_med_low.js",
-  "cheatsheet_plan.js"
+  "cheatsheet_plan.js",
+  "concurrency_deadlocks_guide.js"
 ];
 for (const f of files) {
   vm.runInContext(fs.readFileSync("./data/" + f, "utf8"), ctx);
@@ -395,6 +396,9 @@ const actualLecs = lecs.map(l => l.code).sort();
 check("All 10 Lectures present", actualLecs, expectedLecs);
 check("CheatSheet sections", (DATA.cheatSheet || []).length, 4);
 check("StudyPlan days", (DATA.studyPlan || []).length, 6);
+check("ConcurrencyGuide patterns", ((DATA.concurrencyGuide || {}).patterns || []).length, 10);
+check("ConcurrencyGuide coding archive", ((DATA.concurrencyGuide || {}).examCodingArchive || []).length, 6);
+check("ConcurrencyGuide sheets archive", ((DATA.concurrencyGuide || {}).sheetsArchive || []).length, 2);
 
 const qIds = new Set();
 let totFound = 0, totSolved = 0;
@@ -404,6 +408,9 @@ for (const ex of DATA.exams) {
   assert.strictEqual(ex.questionsFound, ex.questions.length);
   assert.strictEqual(ex.questionsSolved, ex.questions.length);
   for (const q of ex.questions) qIds.add(q.id);
+}
+for (const item of ((DATA.concurrencyGuide || {}).examCodingArchive || [])) {
+  assert(qIds.has(item.questionId), `Broken concurrencyGuide questionId -> ${item.questionId}`);
 }
 let imageCount = 0;
 for (const ex of DATA.exams) {

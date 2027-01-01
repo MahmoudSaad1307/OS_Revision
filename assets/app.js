@@ -29,6 +29,9 @@
     userNotes: {}
   };
   let generatedSamples = {};
+  let concSubTab = "patterns"; // "patterns" | "coding" | "sheets" | "questions"
+  let concPatFilter = "all";   // "all" | "concurrency" | "semaphores" | "deadlocks"
+  let concQFilter = "all";     // "all" | "coding" | "deadlocks" | "traces"
   const expandedSolIds = new Set();
   const expandedBlockIds = new Set();
 
@@ -101,6 +104,8 @@
       .replace(/>/g, "&gt;")
       .replace(/%%BDI_OPEN%%/g, "<bdi>")
       .replace(/%%BDI_CLOSE%%/g, "</bdi>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
       .replace(/\n/g, "<br>");
   }
 
@@ -197,8 +202,10 @@
   function renderSidebar() {
     const nav = document.getElementById("sidebar-nav");
     const hash = window.location.hash || "#/";
+    const concQsCount = ALL_QUESTIONS.filter(isConcurrencyOrDeadlockQuestion).length;
     const links = [
       { href: "#/", label: "الرئيسية والإحصائيات", badge: "" },
+      { href: "#/concurrency-deadlocks", label: "التزامن والـ Semaphores والـ Deadlock", badge: `${concQsCount}` },
       { href: "#/bank", label: "بنك الأسئلة", badge: `${ALL_QUESTIONS.length}` },
       { href: "#/drills", label: "المسائل والمولدات", badge: `${(DATA.drills || []).length}` },
       { href: "#/mistakes", label: "أخطائي للمراجعة", badge: "" }
@@ -421,8 +428,11 @@
           </div>
         </section>
 
-        <div class="grid-2">
-        
+        <div class="grid-3">
+          <a href="#/concurrency-deadlocks" class="action-tile action-tile--lead">
+            <div class="action-tile-title">دليل الـ Semaphores والـ Deadlocks</div>
+            <p class="action-tile-desc">كل أنماط وأسئلة شيت 6 وشيت 7 والامتحانات السابقة مشروحة بالعربي مع قوالب الحل.</p>
+          </a>
           <a href="#/drills" class="action-tile">
             <div class="action-tile-title">تدريب المسائل والمولدات</div>
             <p class="action-tile-desc">أمثلة محلولة ومسائل تدريب ومولدات بأرقام جديدة.</p>
@@ -877,6 +887,233 @@
     `;
   }
 
+  function isConcurrencyOrDeadlockQuestion(q) {
+    if (["L07", "L08", "L09"].includes(q.lecture)) return true;
+    const blob = `${q.topic} ${q.sectionName} ${q.questionText}`.toLowerCase();
+    return blob.includes("spinlock") || blob.includes("sleep lock") || blob.includes("sleeplock") || blob.includes("semaphore") || blob.includes("deadlock") || blob.includes("banker");
+  }
+
+  function renderConcurrencyDeadlocksHub() {
+    const G = DATA.concurrencyGuide;
+    if (!G) return `<div class="panel">جاري تحميل دليل التزامن والـ Deadlocks...</div>`;
+
+    const allConcQs = ALL_QUESTIONS.filter(isConcurrencyOrDeadlockQuestion);
+    const filteredConcQs = allConcQs.filter(q => {
+      if (concQFilter === "coding") return q.type === "Coding";
+      if (concQFilter === "deadlocks") return q.lecture === "L09" || q.topic.toLowerCase().includes("banker") || q.sectionName.toLowerCase().includes("deadlock");
+      if (concQFilter === "traces") return q.type !== "Coding" && q.lecture !== "L09" && !q.topic.toLowerCase().includes("banker");
+      return true;
+    });
+
+    const filteredPatterns = (G.patterns || []).filter(p => concPatFilter === "all" || p.category === concPatFilter);
+
+    const subTabs = [
+      { id: "patterns", label: `الأنماط الذهبية (${(G.patterns || []).length})` },
+      { id: "coding", label: `مسائل الكود بالفاينالات (${(G.examCodingArchive || []).length})` },
+      { id: "sheets", label: "شرح شيت 6 وشيت 7 بالكامل" },
+      { id: "questions", label: `كل أسئلة الامتحانات المحلولة (${allConcQs.length})` }
+    ];
+
+    let tabBody = "";
+
+    if (concSubTab === "patterns") {
+      tabBody = `
+        <div class="stack-md">
+          <div class="grid-2">
+            ${(G.mentalModel || []).map(box => `
+              <section class="panel">
+                <div class="panel-head-row">
+                  <h2>${escapeHtml(box.title)}</h2>
+                  <span class="chip chip--accent">${escapeHtml(box.tag)}</span>
+                </div>
+                <ul class="step-list text-sm">
+                  ${box.pointsAr.map(pt => `<li>${renderAr(pt)}</li>`).join("")}
+                </ul>
+              </section>
+            `).join("")}
+          </div>
+
+          <section class="panel">
+            <div class="panel-head-row">
+              <h2>كتالوج الأنماط المتكررة في الشيتات والامتحانات</h2>
+              <div class="chip-row">
+                ${[
+                  { id: "all", label: "كل الأنماط (10)" },
+                  { id: "semaphores", label: "Semaphores & Coding" },
+                  { id: "concurrency", label: "Race & Lock Traces" },
+                  { id: "deadlocks", label: "Deadlocks & Banker's" }
+                ].map(f => `
+                  <button type="button" onclick="window.OS_APP.setConcPatFilter('${f.id}')" class="btn-mark ${concPatFilter === f.id ? "btn-mark--ok is-active" : ""}">
+                    <span>${escapeHtml(f.label)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          ${filteredPatterns.map(p => `
+            <section id="${p.id}" class="panel">
+              <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
+                <div class="stack-sm" style="gap: var(--space-2xs);">
+                  <div class="chip-row">
+                    <span class="chip chip--accent">${escapeHtml(p.badge)}</span>
+                    ${p.seenIn.map(s => `<span class="chip"><bdi>${escapeHtml(s)}</bdi></span>`).join("")}
+                  </div>
+                  <h2>${escapeHtml(p.title)}</h2>
+                </div>
+              </div>
+
+              <div class="well">
+                <div class="well-title">إزاي تكتشف النمط ده في ورقة الامتحان؟</div>
+                <div class="text-sm">${renderAr(p.whenToSpotAr)}</div>
+              </div>
+
+              <div class="well well--accent">
+                <div class="well-title">الفكرة ببساطة وخطوة بخطوة</div>
+                <div class="text-sm">${renderAr(p.ideaAr)}</div>
+              </div>
+
+              <div class="code-well">
+                <div class="code-well-label">القالب الجاهز للحل (<bdi>Exam Blueprint</bdi>)</div>
+                <pre>${escapeHtml(p.templateCode)}</pre>
+              </div>
+
+              <div class="well well--warn">
+                <div class="well-title">الفخ والغلطات اللي بتوقع في الامتحان</div>
+                <div class="text-sm">${renderAr(p.trapAr)}</div>
+              </div>
+            </section>
+          `).join("")}
+
+          <section class="panel">
+            <div class="well well--ok stack-sm">
+              <h2>مراجعة الـ 60 ثانية قبل تسليم ورقة الفاينال</h2>
+              <ol class="step-list text-sm">
+                ${(G.checklistAr || []).map(c => `<li>${renderAr(c)}</li>`).join("")}
+              </ol>
+            </div>
+          </section>
+        </div>
+      `;
+    } else if (concSubTab === "coding") {
+      tabBody = `
+        <div class="stack-md">
+          <section class="panel">
+            <h2>مقارنة شاملة لمسائل الكود الكبيرة (12–14 درجة) في الفاينالات الستة</h2>
+            <p class="text-sm text-ink-2">لاحظ كيف أن جميع مسائل الـ 12–14 درجة في تاريخ المادة مبنية على نفس القوالب (<bdi>Worker Queue + Fairness Array</bdi> أو <bdi>Precedence Fork-Join</bdi> أو <bdi>Check &amp; Go</bdi>). اضغط على أي مسألة لفتح الكود الكامل والشرح التفصيلي.</p>
+          </section>
+
+          ${(G.examCodingArchive || []).map(item => `
+            <section class="panel">
+              <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
+                <div class="stack-sm" style="gap: var(--space-2xs);">
+                  <div class="chip-row">
+                    <span class="chip chip--accent">${escapeHtml(item.exam)}</span>
+                    <span class="chip chip--ok">${escapeHtml(item.patternUsed)}</span>
+                  </div>
+                  <h2>${escapeHtml(item.title)}</h2>
+                </div>
+                <a href="#/question/${item.questionId}" class="btn-key btn-key--primary">افتح الكود والحل الكامل</a>
+              </div>
+
+              <div class="well">
+                <div class="well-title">ملخص فكرة المسألة</div>
+                <div class="text-sm">${renderAr(item.problemSummaryAr)}</div>
+              </div>
+
+              <div class="well well--accent">
+                <div class="well-title">إزاي بنفكها لـ Protection + Synchronization + Fairness؟</div>
+                <ul class="step-list text-sm">
+                  ${item.whyThisSolutionAr.map(w => `<li>${renderAr(w)}</li>`).join("")}
+                </ul>
+              </div>
+
+              <div class="code-well">
+                <div class="code-well-label">الـ <bdi>Semaphores</bdi> وقيمها الابتدائية</div>
+                <pre>${escapeHtml(item.keySemaphores)}</pre>
+              </div>
+            </section>
+          `).join("")}
+        </div>
+      `;
+    } else if (concSubTab === "sheets") {
+      tabBody = `
+        <div class="stack-lg">
+          ${(G.sheetsArchive || []).map(sh => `
+            <section class="panel">
+              <h2><bdi>${escapeHtml(sh.sheet)}</bdi></h2>
+              <div class="stack-md">
+                ${sh.items.map(it => `
+                  <div class="well stack-sm">
+                    <div class="panel-head-row">
+                      <span class="chip chip--accent"><bdi>${escapeHtml(it.code)}</bdi></span>
+                      <strong class="text-sm">${escapeHtml(it.topic)}</strong>
+                    </div>
+                    <div class="text-sm" style="line-height: 1.85;">${renderAr(it.summaryAr)}</div>
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      tabBody = `
+        <div class="stack-md">
+          <section class="panel">
+            <div class="panel-head-row">
+              <h2>كل أسئلة الامتحانات السابقة في التزامن والـ Semaphores والـ Deadlocks (<span class="num">${filteredConcQs.length}</span>)</h2>
+              <div class="chip-row">
+                ${[
+                  { id: "all", label: `الكل (${allConcQs.length})` },
+                  { id: "coding", label: "مسائل كود Semaphores" },
+                  { id: "traces", label: "تتبع Locks & Concurrency" },
+                  { id: "deadlocks", label: "Deadlocks & Banker's" }
+                ].map(f => `
+                  <button type="button" onclick="window.OS_APP.setConcQFilter('${f.id}')" class="btn-mark ${concQFilter === f.id ? "btn-mark--ok is-active" : ""}">
+                    <span>${escapeHtml(f.label)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          <div class="stack-md">
+            ${filteredConcQs.map((q, i) => renderQuestionCard(q, { index: i })).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="stack-lg">
+        <section class="panel">
+          <div class="stack-sm">
+            <h1>${escapeHtml(G.titleAr)}</h1>
+            <p class="text-sm text-ink-2">${escapeHtml(G.subtitleAr)}</p>
+          </div>
+          <div class="stats-strip">
+            ${(G.stats || []).map(st => `
+              <div class="stat-cell">
+                <div class="stat-label">${escapeHtml(st.label)}</div>
+                <div class="stat-value ${st.tone === "accent" ? "stat-value--accent" : st.tone === "ok" ? "stat-value--ok" : ""}">${escapeHtml(st.value)}</div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="chip-row panel-split" role="tablist" aria-label="أقسام دليل التزامن والـ Deadlocks">
+            ${subTabs.map(t => `
+              <button type="button" role="tab" aria-selected="${concSubTab === t.id ? "true" : "false"}" onclick="window.OS_APP.setConcTab('${t.id}')" class="btn-key ${concSubTab === t.id ? "btn-key--primary" : ""}">
+                <span>${escapeHtml(t.label)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </section>
+
+        ${tabBody}
+      </div>
+    `;
+  }
+
   function renderStudyPlan() {
     const plan = DATA.studyPlan || [];
     return `
@@ -909,6 +1146,8 @@
     let html = "";
     if (hash === "#/" || hash === "") {
       html = renderHome();
+    } else if (hash === "#/concurrency-deadlocks") {
+      html = renderConcurrencyDeadlocksHub();
     } else if (hash === "#/bank") {
       html = renderBank();
     } else if (hash === "#/mock") {
@@ -1016,6 +1255,18 @@
       });
       saveStatus();
       renderCurrentRoute();
+    },
+    setConcTab: function (tab) {
+      concSubTab = tab;
+      renderCurrentRoute({ preserveScroll: true });
+    },
+    setConcPatFilter: function (val) {
+      concPatFilter = val;
+      renderCurrentRoute({ preserveScroll: true });
+    },
+    setConcQFilter: function (val) {
+      concQFilter = val;
+      renderCurrentRoute({ preserveScroll: true });
     }
   };
 
