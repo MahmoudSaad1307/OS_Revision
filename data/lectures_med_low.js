@@ -9,10 +9,10 @@ window.OS_DATA.lectures.push(
     title: "Operating System Overview & Architecture",
     titleAr: "مقدمة في نظم التشغيل والمفاهيم الأساسية",
     priority: "Medium",
-    examWeight: "1–3 Marks (4/7 Exams)",
+    examWeight: "1–4 Marks (6/9 Exams)",
     expectedQuestions: [
-      { title: "OS Three Roles (Illusionist vs Governor vs History Teacher)", priority: "Medium", exams: ["Midterm Retake 1A"] },
-      { title: "Process vs Thread Properties Table", priority: "Medium", exams: ["Midterm V1 1A"] },
+      { title: "OS Three Roles (Illusionist vs Governor vs History Teacher)", priority: "Medium", exams: ["Midterm 2026 1A", "Midterm Retake 1A"] },
+      { title: "Process vs Thread Properties Table", priority: "High", exams: ["Jan 2026 Q1A", "Midterm V1 1A"] },
       { title: "Multiprogramming Definition & OS Booting (Kernel)", priority: "Medium", exams: ["Summer 2025 Q1.2", "Feb 2022 Q1A.1"] }
     ],
     topics: [

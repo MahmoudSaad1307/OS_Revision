@@ -9,9 +9,9 @@ window.OS_DATA.lectures.push(
     title: "Uni-Processor Scheduling",
     titleAr: "جدولة المعالج الواحد",
     priority: "High",
-    examWeight: "4–12 Marks (5/5 Finals)",
+    examWeight: "4–13 Marks (6/6 Finals)",
     expectedQuestions: [
-      { title: "Single-CPU Scheduling with CPU & I/O Bursts (SRT / RR / VRR): Finish, Wait, CPU Util%", priority: "High", exams: ["Summer 2025 Q2A", "Feb 2022 Q1B"] },
+      { title: "Single-CPU Scheduling with CPU & I/O Bursts (FCFS / SRT / RR / VRR): Finish, Wait, CPU Util%, Context Switches", priority: "High", exams: ["Jan 2026 Q1C", "Midterm 2026 Q3", "Summer 2025 Q2A", "Feb 2022 Q1B"] },
       { title: "Non-Preemptive Simple Priority / SPN: Finish & Average Wait Time", priority: "High", exams: ["Jan 2025 Q1C", "Jan 2023 Q1A.2"] },
       { title: "MLFQ Quantum Design (Percentage finishing per level)", priority: "High", exams: ["Jan 2024 Q1C", "Sheet 4 Q2"] },
       { title: "HRRN & Exponential Service Time Estimation", priority: "Low", exams: ["Sheet 4 Q7, Q8"] }
@@ -65,9 +65,9 @@ window.OS_DATA.lectures.push(
     title: "Multi-Processor Scheduling",
     titleAr: "جدولة متعدد المعالجات",
     priority: "High",
-    examWeight: "6–8 Marks (4/5 Finals — Last 4 Finals!)",
+    examWeight: "6–8 Marks (5/6 Finals — Last 5 Finals!)",
     expectedQuestions: [
-      { title: "Multi-CPU Process Scheduling (Dynamic SPN / SRT on 2 or 3 CPUs + Max Useful CPUs)", priority: "High", exams: ["Jan 2025 Q1D", "Jan 2024 Q1D"] },
+      { title: "Multi-CPU Process Scheduling (Static FCFS / Dynamic SPN / SRT on 2–3 CPUs + Max Useful CPUs)", priority: "High", exams: ["Jan 2026 Q1C.2-4", "Jan 2025 Q1D", "Jan 2024 Q1D"] },
       { title: "Gang Scheduling (Uniform Preemptive, Time Now >= 0, Finish Times & CPU Waste%)", priority: "High", exams: ["Summer 2025 Q2B", "Jan 2023 Q1C"] },
       { title: "Load Sharing / Dedicated Assignment / Design Issues", priority: "Medium", exams: ["Sheet 5 Part 2 Q2, Q4-Q7"] }
     ],
@@ -117,11 +117,11 @@ window.OS_DATA.lectures.push(
     title: "Deadlocks",
     titleAr: "الاختناقات (Deadlocks)",
     priority: "High",
-    examWeight: "6 Marks (4/5 Finals)",
+    examWeight: "6 Marks (5/6 Finals)",
     expectedQuestions: [
       { title: "Banker's Algorithm (Available, Need, Safe State, Safe Sequence, Request Check)", priority: "High", exams: ["Jan 2024 Q3A.3", "Feb 2022 Q3A"] },
       { title: "Resource Allocation Graph (RAG): Cycle Detection & Deadlocked Processes", priority: "High", exams: ["Jan 2025 Q3A.1", "Jan 2023 Q3A"] },
-      { title: "Deadlock Prevention (4 Conditions, Linear Resource Ordering, Max-n Formula)", priority: "High", exams: ["Jan 2025 Q3A.2", "Jan 2024 Q3A.1, Q3A.2"] },
+      { title: "Deadlock Prevention (4 Conditions, Dining Philosophers Room=4, Linear Ordering, Max-n Formula)", priority: "High", exams: ["Jan 2026 Q3A.1", "Jan 2025 Q3A.2", "Jan 2024 Q3A.1, Q3A.2"] },
       { title: "Deadlock Detection Algorithm (Allocation + Request + Available)", priority: "Low", exams: ["Sheet 7 Fourth Q1-Q3"] }
     ],
     topics: [
@@ -170,9 +170,9 @@ window.OS_DATA.lectures.push(
     title: "Process Management — States, Dual-Mode Switch & Locks",
     titleAr: "إدارة العمليات — الحالات والتبديل والأقفال",
     priority: "High",
-    examWeight: "4–6 Marks (7/7 Exams)",
+    examWeight: "4–6 Marks (9/9 Exams)",
     expectedQuestions: [
-      { title: "7-State Process Model (Identify State or Transition Reason)", priority: "High", exams: ["Summer 2025 Q1.5", "Jan 2024 Q1A", "Jan 2023 Q1B", "Feb 2022 Q1A", "Midterm Retake 1B"] },
+      { title: "7-State Process Model (Identify State or Transition Reason)", priority: "High", exams: ["Jan 2026 Q1B", "Summer 2025 Q1.5", "Jan 2024 Q1A", "Jan 2023 Q1B", "Feb 2022 Q1A", "Midterm Retake 1B"] },
       { title: "System Call Interrupt Cycle & Identifying Syscall Lines in Code", priority: "High", exams: ["Jan 2025 Q1A.1", "Jan 2024 Q1B", "Midterm V1 1B"] },
       { title: "Spinlock Execution Trace (acquire/release MAX & MIN prints)", priority: "Medium", exams: ["Jan 2025 Q1B"] },
       { title: "Process Memory Image & TCB Contents", priority: "High", exams: ["Jan 2025 Q1A.3-4", "Feb 2022 Q1A.4"] }

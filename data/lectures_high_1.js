@@ -9,10 +9,10 @@ window.OS_DATA.lectures.push(
     title: "Concurrency I — Mutual Exclusion & Semaphores",
     titleAr: "التزامن 1 — المنع المتبادل والـ Semaphores",
     priority: "High",
-    examWeight: "12–16 Marks (5/5 Finals)",
+    examWeight: "12–16 Marks (6/6 Finals)",
     expectedQuestions: [
-      { title: "Semaphore Coding Problem (Protection + Synchronization + Fairness)", priority: "High", exams: ["Summer 2025 Q4B", "Jan 2025 Q3B", "Jan 2024 Q3B", "Jan 2023 Q3B", "Feb 2022 Q3B"] },
-      { title: "Variable Interleaving Possible Values / Semaphore Trace", priority: "High", exams: ["Summer 2025 Q1.1, Q1.4, Q4A"] },
+      { title: "Semaphore Coding Problem (Protection + Synchronization + Fairness)", priority: "High", exams: ["Jan 2026 Q3B", "Summer 2025 Q4B", "Jan 2025 Q3B", "Jan 2024 Q3B", "Jan 2023 Q3B", "Feb 2022 Q3B"] },
+      { title: "Variable Interleaving Possible Values / Semaphore & SleepLock Trace", priority: "High", exams: ["Jan 2026 Q3A.2", "Summer 2025 Q1.1, Q1.4, Q4A"] },
       { title: "Concurrency MCQs (Mutual Exclusion, Race Condition, Software Construct)", priority: "Medium", exams: ["Summer 2025 Q1.6", "Jan 2023 Q1A.3"] }
     ],
     topics: [
@@ -62,9 +62,9 @@ window.OS_DATA.lectures.push(
     title: "Virtual Memory — OS Role (Replacement & Buffering)",
     titleAr: "الذاكرة الافتراضية — دور نظام التشغيل",
     priority: "High",
-    examWeight: "4–6 Marks (7/7 Exams)",
+    examWeight: "4–6 Marks (9/9 Exams)",
     expectedQuestions: [
-      { title: "Pre-paging + LRU/Clock: Faults, Final RS, Disk Reads & Writes", priority: "High", exams: ["Summer 2025 Q3C", "Jan 2025 Q2C", "Jan 2024 Q2C", "Feb 2022 Q2C", "Midterm V1 2C", "Midterm Retake 2C"] },
+      { title: "Pre-paging + LRU/Clock: Faults, Final RS, Disk Reads & Writes", priority: "High", exams: ["Jan 2026 Q2C", "Summer 2025 Q3C", "Jan 2025 Q2C", "Jan 2024 Q2C", "Feb 2022 Q2C", "Midterm 2026 2C", "Midterm V1 2C", "Midterm Retake 2C"] },
       { title: "Page Buffering Effect on Disk Reads & Writes", priority: "High", exams: ["Jan 2024 Q2C.3", "Feb 2022 Q2C.3"] },
       { title: "Normal Clock & Modified Clock Trace (Used & Modified Bits)", priority: "High", exams: ["Jan 2023 Q2C", "Midterm Retake 2C", "Sheet 3 Q5"] }
     ],
@@ -116,10 +116,10 @@ window.OS_DATA.lectures.push(
     title: "Virtual Memory — H/W Role II (Multi-Level, TLB, Inverted PT)",
     titleAr: "الذاكرة الافتراضية — دور الهاردوير 2 (الجداول متعددة المستويات والـ TLB)",
     priority: "High",
-    examWeight: "4–7 Marks (7/7 Exams)",
+    examWeight: "4–7 Marks (9/9 Exams)",
     expectedQuestions: [
-      { title: "Multi-Level Paging: Max Bits/Index, Min Levels, Min PT Internal Frag", priority: "High", exams: ["Jan 2025 Q2B", "Midterm V1 2B", "Final 2022 Q2B"] },
-      { title: "TLB Trace (2-entry LRU) & RAM References / Access Choice", priority: "High", exams: ["Summer 2025 Q3B", "Midterm Retake 2B"] },
+      { title: "Multi-Level Paging: Max Bits/Index, Min Levels, Min PT Internal Frag", priority: "High", exams: ["Jan 2025 Q2B", "Midterm 2026 2B", "Midterm V1 2B", "Final 2022 Q2B"] },
+      { title: "TLB Trace (2-entry LRU) & RAM References / Access Choice", priority: "High", exams: ["Jan 2026 Q2B", "Summer 2025 Q3B", "Midterm Retake 2B"] },
       { title: "EMAT & Multi-Level / Inverted Page Table Timing", priority: "High", exams: ["Jan 2024 Q2B", "Jan 2023 Q2B"] }
     ],
     topics: [
@@ -168,9 +168,9 @@ window.OS_DATA.lectures.push(
     title: "Virtual Memory — H/W Role I (Partitioning, Paging, Segmentation)",
     titleAr: "إدارة الذاكرة الفعلية والافتراضية — دور الهاردوير 1",
     priority: "High",
-    examWeight: "4–8 Marks (7/7 Exams)",
+    examWeight: "4–8 Marks (9/9 Exams)",
     expectedQuestions: [
-      { title: "Dynamic Partitioning / Segmentation: First/Best/Worst Fit + Base/Limit Check + Compaction", priority: "High", exams: ["Summer 2025 Q3A", "Jan 2025 Q2A", "Midterm V1 2A"] },
+      { title: "Dynamic Partitioning / Segmentation: First/Next/Worst Fit + Sharing + Compaction", priority: "High", exams: ["Jan 2026 Q2A", "Summer 2025 Q3A", "Jan 2025 Q2A", "Midterm 2026 2A", "Midterm V1 2A"] },
       { title: "Simple Paging: Table Construction, Sharing, Binary VA->PA & Internal Fragmentation", priority: "High", exams: ["Jan 2024 Q2A", "Midterm Retake 2A"] },
       { title: "Buddy System & Combined Segmentation-Paging Bit Split", priority: "High", exams: ["Feb 2022 Q2A", "Jan 2023 Q2A"] },
       { title: "Thrashing, Locality & Paging vs Dynamic Partitioning Table", priority: "High", exams: ["Summer 2025 Q1.7, Q1.8-10"] }

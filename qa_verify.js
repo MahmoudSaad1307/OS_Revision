@@ -5,6 +5,7 @@ const assert = require("assert");
 const ctx = { window: {} };
 vm.createContext(ctx);
 const files = [
+  "exams_jan2026.js",
   "exams_summer2025.js",
   "exams_jan2025.js",
   "exams_jan2024.js",
@@ -257,6 +258,126 @@ check("M26 Q2B", { frag: Math.pow(2, 11) - Math.pow(2, 9) * 2, hit: 10 + 100, mi
   const refs = [[1,"r"],[2,"r"],[2,"w"],[1,"r"],[1,"r"],[3,"r"],[7,"r"],[3,"w"],[7,"w"],[2,"r"]].map(([p,op]) => ({ page: p, op }));
   const r = S.solvePageReplacement(refs, 3, "LRU", [0, 1, 2]);
   check("M26 Q2C", { rs: r.finalRS, reads: r.reads, writes: r.writes, total: r.reads + r.writes }, { rs: [3, 7, 2], reads: 3, writes: 1, total: 4 });
+})();
+
+// Final Jan 2026
+// Q1C.1 & Q1C.2 & Q1C.3: Uni-CPU vs 2-CPU Static Assignment FCFS with I/O bursts + Idle process context switches
+(function () {
+  function simFCFS(procDefs) {
+    const procs = {};
+    for (const [pid, def] of Object.entries(procDefs)) {
+      procs[pid] = { arr: def.arr, b: def.b.slice(), i: -1, rem: 0 };
+    }
+    let t = 0, run = null, rq = [], io = [], fin = {}, timeline = [];
+    const total = Object.keys(procs).length;
+    while (Object.keys(fin).length < total) {
+      // finish CPU burst
+      if (run && procs[run].rem === 0) {
+        const p = procs[run];
+        p.i++;
+        if (p.i >= p.b.length) {
+          fin[run] = t;
+        } else {
+          io.push({ pid: run, done: t + p.b[p.i] });
+        }
+        run = null;
+      }
+      // new arrivals & I/O completions at time t
+      for (const [pid, p] of Object.entries(procs)) {
+        if (p.i === -1 && p.arr === t) {
+          p.i = 0;
+          p.rem = p.b[0];
+          rq.push(pid);
+        }
+      }
+      io.filter(x => x.done === t).forEach(x => {
+        const p = procs[x.pid];
+        p.i++;
+        if (p.i >= p.b.length) {
+          fin[x.pid] = t;
+        } else {
+          p.rem = p.b[p.i];
+          rq.push(x.pid);
+        }
+      });
+      io = io.filter(x => x.done > t);
+      if (Object.keys(fin).length === total) {
+        if (timeline.length && timeline[timeline.length - 1] !== "IDLE") {
+          // if system ends right when CPU finishes, no extra idle step; otherwise handled during loop
+        }
+        break;
+      }
+      if (!run && rq.length > 0) {
+        run = rq.shift();
+      }
+      const cur = run || "IDLE";
+      if (!timeline.length || timeline[timeline.length - 1] !== cur) {
+        timeline.push(cur);
+      }
+      if (run) procs[run].rem--;
+      t++;
+    }
+    return { fin, switches: timeline.length - 1, timeline };
+  }
+
+  const allDefs = {
+    A: { arr: 2, b: [8, 2, 8] },
+    B: { arr: 10, b: [2, 8, 2, 8] },
+    C: { arr: 4, b: [8, 2, 8] }
+  };
+  const uni = simFCFS(allDefs);
+  const cpu1 = simFCFS({ A: allDefs.A, B: allDefs.B });
+  const cpu2 = simFCFS({ C: allDefs.C });
+  // Note: on CPU2, C finishes at t=22 while CPU1/B is still active until t=30, so CPU2 switches C -> IDLE at t=22!
+  const cpu2SwitchesUntil30 = cpu2.timeline[cpu2.timeline.length - 1] !== "IDLE" ? cpu2.switches + 1 : cpu2.switches;
+
+  check("Fin26 Q1C.1 Uni Finish", uni.fin, { A: 28, C: 36, B: 46 });
+  check("Fin26 Q1C.2 Multi Finish", { ...cpu1.fin, ...cpu2.fin }, { A: 20, B: 30, C: 22 });
+  check("Fin26 Q1C.3a Wait(B)", { uni: (uni.fin.B - 10) - 20, multi: (cpu1.fin.B - 10) - 20 }, { uni: 16, multi: 0 });
+  check("Fin26 Q1C.3b Switches", { uni: uni.switches, multi: cpu1.switches + cpu2SwitchesUntil30 }, { uni: 7, multi: 9 });
+})();
+
+// Fin26 Q2A: First Fit Segmentation + Sharing without compaction
+(function () {
+  // Initial RAM: [0,5 free], [5,45 alloc], [50,40 free], [90,20 alloc], [110,10 free], [120,10 alloc], [130,20 free]
+  let holes = [{ base: 0, len: 5 }, { base: 50, len: 40 }, { base: 110, len: 10 }, { base: 130, len: 20 }];
+  function firstFit(sz) {
+    const h = holes.find(x => x.len >= sz);
+    assert(h, "Hole must exist");
+    const base = h.base;
+    h.base += sz;
+    h.len -= sz;
+    holes = holes.filter(x => x.len > 0);
+    return base;
+  }
+  const segA = [10, 20, 5].map(sz => ({ base: firstFit(sz), len: sz }));
+  const segB0 = { base: firstFit(15), len: 15 };
+  const segB1 = { ...segA[2] }; // shares segment#2 from process A
+  check("Fin26 Q2A.1 SegTable A", segA, [{ base: 50, len: 10 }, { base: 60, len: 20 }, { base: 0, len: 5 }]);
+  check("Fin26 Q2A.2 SegTable B", [segB0, segB1], [{ base: 130, len: 15 }, { base: 0, len: 5 }]);
+})();
+
+// Fin26 Q2B: 1-level virtual paging, Page size = 32 BYTES, TLB = 2 entries
+(function () {
+  const pt = { 0:{frame:5,present:1}, 1:{frame:6,present:1}, 2:{frame:7,present:1}, 3:{present:0}, 4:{frame:8,present:1}, 5:{frame:9,present:1}, 6:{frame:10,present:1}, 7:{present:0} };
+  const vas = [[1,"r"],[2,"r"],[2,"w"],[18,"r"],[16,"r"],[40,"r"],[17,"w"],[44,"w"],[17,"r"],[50,"w"]].map(([va,op]) => ({ va, op }));
+  const r = S.solveTLBTrace(32, pt, vas, 2);
+  check("Fin26 Q2B", {
+    tlb: r.finalTlb.map(e => [e.page, e.frame, e.mod]),
+    pf: r.pf,
+    ramRefs: r.ramRefs
+  }, {
+    tlb: [[0, 5, 1], [1, 6, 1]],
+    pf: 0,
+    ramRefs: 12
+  });
+})();
+
+// Fin26 Q2C: Pre-paging (0,1,2) + Clock (RS=3)
+(function () {
+  const refs = [[1,"r"],[2,"r"],[2,"w"],[1,"r"],[1,"r"],[4,"r"],[7,"r"],[4,"w"],[7,"w"],[8,"w"]].map(([p,op]) => ({ page: p, op }));
+  const r = S.solvePageReplacement(refs, 3, "Clock", [0, 1, 2]);
+  check("Fin26 Q2C", { faults: r.faults, rs: r.finalRS }, { faults: 3, rs: [4, 7, 8] });
 })();
 
 // === 2. Stress-test all 10 generators (50 iterations each) ===

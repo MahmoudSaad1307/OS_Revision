@@ -24,7 +24,7 @@
     mistakesOnly: false
   };
   let mockState = {
-    activeExamId: "final-summer-2025",
+    activeExamId: "final-jan-2026",
     revealed: false,
     userNotes: {}
   };
@@ -181,6 +181,7 @@
 
   function shortExamNavLabel(ex) {
     const map = {
+      "final-jan-2026": "فاينال يناير 2026",
       "final-summer-2025": "فاينال صيف 2025",
       "final-jan-2025": "فاينال يناير 2025",
       "final-jan-2024": "فاينال يناير 2024",
@@ -549,7 +550,7 @@
   }
 
   function renderMockFinal() {
-    const lastThree = (DATA.exams || []).filter(e => ["final-summer-2025", "final-jan-2025", "final-jan-2024"].includes(e.id));
+    const lastThree = (DATA.exams || []).filter(e => ["final-jan-2026", "final-summer-2025", "final-jan-2025", "final-jan-2024"].includes(e.id));
     const exam = lastThree.find(e => e.id === mockState.activeExamId) || lastThree[0];
 
     return `
