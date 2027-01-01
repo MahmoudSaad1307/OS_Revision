@@ -29,6 +29,8 @@
     userNotes: {}
   };
   let generatedSamples = {};
+  let partSubTab = "guide";    // "guide" | "questions"
+  let partLecFilter = "all";   // "all" | "L01" | ...
   let concSubTab = "patterns"; // "patterns" | "coding" | "sheets" | "questions"
   let concPatFilter = "all";   // "all" | "concurrency" | "semaphores" | "deadlocks"
   let concQFilter = "all";     // "all" | "coding" | "deadlocks" | "traces"
@@ -202,13 +204,18 @@
   function renderSidebar() {
     const nav = document.getElementById("sidebar-nav");
     const hash = window.location.hash || "#/";
-    const concQsCount = ALL_QUESTIONS.filter(isConcurrencyOrDeadlockQuestion).length;
     const links = [
       { href: "#/", label: "الرئيسية والإحصائيات", badge: "" },
-      { href: "#/concurrency-deadlocks", label: "Concurrency, Semaphores & Deadlock", badge: `${concQsCount}` },
       { href: "#/bank", label: "بنك الأسئلة", badge: `${ALL_QUESTIONS.length}` },
       { href: "#/drills", label: "المسائل والمولدات", badge: `${(DATA.drills || []).length}` },
       { href: "#/mistakes", label: "أخطائي للمراجعة", badge: "" }
+    ];
+
+    const examPartLinks = [
+      { href: "#/part/part1", label: "Part 1: OS & Process", badge: "15%" },
+      { href: "#/part/part2", label: "Part 2: Memory", badge: "25%" },
+      { href: "#/part/part3", label: "Part 3: CPU Scheduling", badge: "20%" },
+      { href: "#/part/part4", label: "Part 4: Concurrency", badge: "40%" }
     ];
 
     const examLinks = (DATA.exams || []).map(ex => ({
@@ -223,7 +230,8 @@
     ];
 
     function linkHtml(item) {
-      const active = hash === item.href || (item.href !== "#/" && hash.startsWith(item.href));
+      const isPart4Alias = item.href === "#/part/part4" && hash === "#/concurrency-deadlocks";
+      const active = isPart4Alias || hash === item.href || (item.href !== "#/" && hash.startsWith(item.href));
       return `
         <a href="${item.href}" onclick="window._closeMobileMenu && window._closeMobileMenu()" class="nav-link ${active ? "is-active" : ""}">
           <span class="nav-link-text">${escapeHtml(item.label)}</span>
@@ -234,6 +242,8 @@
 
     nav.innerHTML = `
       <div class="stack-sm" style="gap: var(--space-3xs);">${links.map(linkHtml).join("")}</div>
+      <div class="sidebar-group-label">أجزاء الامتحان (Exam Structure)</div>
+      <div class="stack-sm" style="gap: var(--space-3xs);">${examPartLinks.map(linkHtml).join("")}</div>
       <div class="sidebar-group-label">الامتحانات (الأحدث أولاً)</div>
       <div class="stack-sm" style="gap: var(--space-3xs);">${examLinks.map(linkHtml).join("")}</div>
       <div class="sidebar-group-label">الشرح والملخصات</div>
@@ -428,11 +438,48 @@
           </div>
         </section>
 
-        <div class="grid-3">
-          <a href="#/concurrency-deadlocks" class="action-tile action-tile--lead">
-            <div class="action-tile-title"><bdi>Concurrency, Semaphores &amp; Deadlocks</bdi></div>
-            <p class="action-tile-desc">ملخص مركز بالـ <bdi>English</bdi> لأهم 10 أنماط ومسائل <bdi>Sheet 6 &amp; 7</bdi> والفاينالات الستة.</p>
-          </a>
+        <section class="panel">
+          <div class="panel-head-row">
+            <h2>هيكل الامتحان (<bdi>Exam Structure</bdi>) — تاب وملخص لكل جزء</h2>
+            <span class="text-xs text-muted">اضغط على أي جزء عشان تفتح الأنماط + خطوات الحل + أسئلته</span>
+          </div>
+          <div class="grid-2">
+            <a href="#/part/part1" class="action-tile">
+              <div class="panel-head-row">
+                <span class="chip chip--accent"><bdi>PART 1 • ~15%</bdi></span>
+                <span class="text-xs text-muted"><bdi>L01 + L02</bdi></span>
+              </div>
+              <div class="action-tile-title"><bdi>OS &amp; Process Management</bdi></div>
+              <p class="action-tile-desc">مقارنة Process/Thread، أدوار الـ OS، رسمة الـ 7 حالات، و الـ System Call.</p>
+            </a>
+            <a href="#/part/part2" class="action-tile">
+              <div class="panel-head-row">
+                <span class="chip chip--accent"><bdi>PART 2 • ~25%</bdi></span>
+                <span class="text-xs text-muted"><bdi>L03 + L04 + L05</bdi></span>
+              </div>
+              <div class="action-tile-title"><bdi>Memory Management</bdi></div>
+              <p class="action-tile-desc">Dynamic/Seg/Paging، Buddy، Multi-Level، TLB، LRU/Clock، و Page Buffering.</p>
+            </a>
+            <a href="#/part/part3" class="action-tile">
+              <div class="panel-head-row">
+                <span class="chip chip--accent"><bdi>PART 3 • ~20%</bdi></span>
+                <span class="text-xs text-muted"><bdi>L06 + L10</bdi></span>
+              </div>
+              <div class="action-tile-title"><bdi>CPU Scheduling</bdi></div>
+              <p class="action-tile-desc">FCFS/SRT/RR/VRR مع I/O، Static ضد Dynamic Multi-CPU، و Gang Scheduling.</p>
+            </a>
+            <a href="#/part/part4" class="action-tile action-tile--lead">
+              <div class="panel-head-row">
+                <span class="chip chip--bad"><bdi>PART 4 • ~40%</bdi></span>
+                <span class="text-xs text-muted"><bdi>L07 + L08 + L09</bdi></span>
+              </div>
+              <div class="action-tile-title"><bdi>Concurrency (Semaphores &amp; Deadlocks)</bdi></div>
+              <p class="action-tile-desc">أكبر جزء في الامتحان: 10 أنماط، قوالب الكود الجاهزة، شيت 6 و 7، و 6 فاينالات.</p>
+            </a>
+          </div>
+        </section>
+
+        <div class="grid-2">
           <a href="#/drills" class="action-tile">
             <div class="action-tile-title">تدريب المسائل والمولدات</div>
             <p class="action-tile-desc">أمثلة محلولة ومسائل تدريب ومولدات بأرقام جديدة.</p>
@@ -873,7 +920,13 @@
       <div class="stack-md">
         <section class="panel">
           <h1>ورقة القوانين والملخص السريع (<bdi>Cheat Sheet</bdi>)</h1>
-          <p class="text-sm text-ink-2">كل القوانين والأنماط وقواعد حل المسائل للمحاضرات العشر في مكان واحد للمراجعة ليلة الامتحان.</p>
+          <p class="text-sm text-ink-2">كل القوانين والأنماط وقواعد حل المسائل للمحاضرات العشر في مكان واحد للمراجعة ليلة الامتحان — أو ادخل مباشرة على جزء معين من <bdi>Exam Structure</bdi>:</p>
+          <div class="chip-row">
+            <a href="#/part/part1" class="btn-mark"><bdi>Part 1: OS &amp; Process (15%)</bdi></a>
+            <a href="#/part/part2" class="btn-mark"><bdi>Part 2: Memory (25%)</bdi></a>
+            <a href="#/part/part3" class="btn-mark"><bdi>Part 3: CPU Scheduling (20%)</bdi></a>
+            <a href="#/part/part4" class="btn-mark btn-mark--ok is-active"><bdi>Part 4: Concurrency (40%)</bdi></a>
+          </div>
         </section>
         ${sections.map(sec => `
           <section class="panel">
@@ -883,6 +936,178 @@
             </ul>
           </section>
         `).join("")}
+      </div>
+    `;
+  }
+
+  function questionBelongsToPart(q, partId) {
+    if (partId === "part4") return isConcurrencyOrDeadlockQuestion(q);
+    if (partId === "part3") {
+      return ["L06", "L10"].includes(q.lecture) || q.id === "fin26-q1c-3b" || q.id === "sum25-q2a-4";
+    }
+    if (partId === "part2") return ["L03", "L04", "L05"].includes(q.lecture);
+    if (partId === "part1") {
+      return ["L01", "L02"].includes(q.lecture) && !["fin25-q1b-1", "fin25-q1b-2"].includes(q.id);
+    }
+    return false;
+  }
+
+  function renderPartQuickNav(activePartId) {
+    const items = [
+      { id: "part1", label: "Part 1: OS & Process (15%)" },
+      { id: "part2", label: "Part 2: Memory (25%)" },
+      { id: "part3", label: "Part 3: CPU Scheduling (20%)" },
+      { id: "part4", label: "Part 4: Concurrency (40%)" }
+    ];
+    return `
+      <div class="chip-row">
+        ${items.map(it => `
+          <a href="#/part/${it.id}" class="btn-mark ${activePartId === it.id ? "btn-mark--ok is-active" : ""}">
+            <bdi>${escapeHtml(it.label)}</bdi>
+          </a>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function renderExamPartPage(partId) {
+    if (partId === "part4") return renderConcurrencyDeadlocksHub();
+    const part = (DATA.examParts || []).find(p => p.id === partId);
+    if (!part) return renderHome();
+
+    const partQs = ALL_QUESTIONS.filter(q => questionBelongsToPart(q, partId));
+    const lecOptions = Array.from(new Set(partQs.map(q => q.lecture))).sort();
+    if (partLecFilter !== "all" && !lecOptions.includes(partLecFilter)) {
+      partLecFilter = "all";
+    }
+    const filteredQs = partQs.filter(q => partLecFilter === "all" || q.lecture === partLecFilter);
+
+    let body = "";
+    if (partSubTab === "guide") {
+      body = `
+        <div class="stack-md">
+          <section class="panel">
+            <div class="panel-head-row">
+              <h2>${escapeHtml(part.playbookTitle)}</h2>
+              <span class="chip chip--accent">خطوات الحل</span>
+            </div>
+            <ol class="step-list text-sm" style="line-height: 1.85;">
+              ${part.playbook.map(pt => `<li>${renderAr(pt)}</li>`).join("")}
+            </ol>
+          </section>
+
+          ${part.patterns.map(p => `
+            <section class="panel">
+              <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
+                <div class="stack-sm" style="gap: var(--space-2xs);">
+                  <div class="chip-row">
+                    <span class="chip chip--accent">${escapeHtml(p.badge)}</span>
+                    ${(p.seenIn || []).map(s => `<span class="chip"><bdi>${escapeHtml(s)}</bdi></span>`).join("")}
+                  </div>
+                  <h2>${escapeHtml(p.title)}</h2>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap: var(--space-sm);">
+                <div class="well">
+                  <div class="well-title">إزاي أعرف السؤال ده في الورقة؟</div>
+                  <div class="text-sm" style="line-height: 1.8;">${renderAr(p.whenToSpotAr)}</div>
+                </div>
+                <div class="well well--warn">
+                  <div class="well-title">أشهر فخ في الامتحان</div>
+                  <div class="text-sm" style="line-height: 1.8;">${renderAr(p.trapAr)}</div>
+                </div>
+              </div>
+
+              <div class="well well--accent">
+                <div class="well-title">الشرح المبسط والخطوات</div>
+                <div class="text-sm" style="line-height: 1.85;">${renderAr(p.ideaAr)}</div>
+              </div>
+
+              <div class="code-well">
+                <div class="code-well-label">القانون / القالب السريع (<bdi>Cheat Sheet</bdi>)</div>
+                <pre>${escapeHtml(p.formulaOrRule)}</pre>
+              </div>
+            </section>
+          `).join("")}
+
+          ${(part.tables || []).map(t => `
+            <section class="panel">
+              <h2>${escapeHtml(t.title)}</h2>
+              <div class="table-wrap">
+                <table class="data-table ltr-table">
+                  <thead>
+                    <tr>${t.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
+                  </thead>
+                  <tbody>
+                    ${t.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          `).join("")}
+
+          <section class="panel">
+            <div class="well well--ok stack-sm">
+              <h2>مراجعة سريعة قبل التسليم (60 ثانية)</h2>
+              <ol class="step-list text-sm" style="line-height: 1.85;">
+                ${(part.checklistAr || []).map(c => `<li>${renderAr(c)}</li>`).join("")}
+              </ol>
+            </div>
+          </section>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="stack-md">
+          <section class="panel">
+            <div class="panel-head-row">
+              <h2>أسئلة الامتحانات على <bdi>${escapeHtml(part.shortTitle)}</bdi> (<span class="num">${filteredQs.length}</span>)</h2>
+              <div class="chip-row">
+                <button type="button" onclick="window.OS_APP.setPartLecFilter('all')" class="btn-mark ${partLecFilter === "all" ? "btn-mark--ok is-active" : ""}">
+                  <span>الكل (${partQs.length})</span>
+                </button>
+                ${lecOptions.map(l => `
+                  <button type="button" onclick="window.OS_APP.setPartLecFilter('${l}')" class="btn-mark ${partLecFilter === l ? "btn-mark--ok is-active" : ""}">
+                    <span><bdi>${escapeHtml(l)}</bdi> (${partQs.filter(q => q.lecture === l).length})</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+          <div class="stack-md">
+            ${filteredQs.map((q, i) => renderQuestionCard(q, { index: i })).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="stack-lg">
+        <section class="panel">
+          ${renderPartQuickNav(partId)}
+          <div class="stack-sm">
+            <h1>${escapeHtml(part.titleAr)}</h1>
+            <p class="text-sm text-ink-2" style="line-height: 1.8;">${renderAr(part.subtitleAr)}</p>
+          </div>
+          <div class="stats-strip">
+            ${(part.stats || []).map(st => `
+              <div class="stat-cell">
+                <div class="stat-label">${escapeHtml(st.label)}</div>
+                <div class="stat-value ${st.tone === "accent" ? "stat-value--accent" : st.tone === "ok" ? "stat-value--ok" : ""}">${escapeHtml(st.value)}</div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="chip-row panel-split" role="tablist" aria-label="أقسام ${escapeHtml(part.shortTitle)}">
+            <button type="button" role="tab" aria-selected="${partSubTab === "guide" ? "true" : "false"}" onclick="window.OS_APP.setPartSubTab('guide')" class="btn-key ${partSubTab === "guide" ? "btn-key--primary" : ""}">
+              <span>ملخص القواعد والأنماط وخطوات الحل (${part.patterns.length})</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${partSubTab === "questions" ? "true" : "false"}" onclick="window.OS_APP.setPartSubTab('questions')" class="btn-key ${partSubTab === "questions" ? "btn-key--primary" : ""}">
+              <span>أسئلة الامتحانات المحلولة (${partQs.length})</span>
+            </button>
+          </div>
+        </section>
+        ${body}
       </div>
     `;
   }
@@ -908,10 +1133,10 @@
     const filteredPatterns = (G.patterns || []).filter(p => concPatFilter === "all" || p.category === concPatFilter);
 
     const subTabs = [
-      { id: "patterns", label: `10 Patterns (${(G.patterns || []).length})` },
-      { id: "coding", label: `Final Coding (${(G.examCodingArchive || []).length}/6)` },
-      { id: "sheets", label: "Sheet 6 & Sheet 7 Summary" },
-      { id: "questions", label: `Past Questions (${allConcQs.length})` }
+      { id: "patterns", label: `الأنماط وخطوات الحل (${(G.patterns || []).length})` },
+      { id: "coding", label: `مسائل الكود بالفاينالات (${(G.examCodingArchive || []).length}/6)` },
+      { id: "sheets", label: "ملخص شيت 6 وشيت 7" },
+      { id: "questions", label: `كل أسئلة الامتحانات (${allConcQs.length})` }
     ];
 
     let tabBody = "";
@@ -923,10 +1148,10 @@
             ${(G.mentalModel || []).map(box => `
               <section class="panel">
                 <div class="panel-head-row">
-                  <h2><bdi>${escapeHtml(box.title)}</bdi></h2>
-                  <span class="chip chip--accent"><bdi>${escapeHtml(box.tag)}</bdi></span>
+                  <h2>${escapeHtml(box.title)}</h2>
+                  <span class="chip chip--accent">${escapeHtml(box.tag)}</span>
                 </div>
-                <ul class="step-list text-sm ltr-block">
+                <ul class="step-list text-sm" style="line-height: 1.85;">
                   ${box.pointsAr.map(pt => `<li>${renderAr(pt)}</li>`).join("")}
                 </ul>
               </section>
@@ -935,16 +1160,16 @@
 
           <section class="panel">
             <div class="panel-head-row">
-              <h2><bdi>Master Pattern Catalog (Sheets + 6 Finals)</bdi></h2>
+              <h2>كل الأنماط المتكررة في الشيتات والامتحانات (بالعربي البسيط)</h2>
               <div class="chip-row">
                 ${[
-                  { id: "all", label: "All (10)" },
-                  { id: "semaphores", label: "Semaphores & Coding" },
-                  { id: "concurrency", label: "Race & Lock Traces" },
-                  { id: "deadlocks", label: "Deadlocks & Banker's" }
+                  { id: "all", label: "الكل (10)" },
+                  { id: "semaphores", label: "Semaphores وكود" },
+                  { id: "concurrency", label: "تتبع Locks و Race" },
+                  { id: "deadlocks", label: "Deadlocks و Banker's" }
                 ].map(f => `
                   <button type="button" onclick="window.OS_APP.setConcPatFilter('${f.id}')" class="btn-mark ${concPatFilter === f.id ? "btn-mark--ok is-active" : ""}">
-                    <span><bdi>${escapeHtml(f.label)}</bdi></span>
+                    <span>${escapeHtml(f.label)}</span>
                   </button>
                 `).join("")}
               </div>
@@ -956,31 +1181,31 @@
               <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
                 <div class="stack-sm" style="gap: var(--space-2xs);">
                   <div class="chip-row">
-                    <span class="chip chip--accent"><bdi>${escapeHtml(p.badge)}</bdi></span>
+                    <span class="chip chip--accent">${escapeHtml(p.badge)}</span>
                     ${p.seenIn.map(s => `<span class="chip"><bdi>${escapeHtml(s)}</bdi></span>`).join("")}
                   </div>
-                  <h2><bdi>${escapeHtml(p.title)}</bdi></h2>
+                  <h2>${escapeHtml(p.title)}</h2>
                 </div>
               </div>
 
               <div class="grid-2" style="gap: var(--space-sm);">
                 <div class="well">
-                  <div class="well-title"><bdi>How to Spot It</bdi></div>
-                  <div class="text-sm ltr-block">${renderAr(p.whenToSpotAr)}</div>
+                  <div class="well-title">إزاي أعرف السؤال ده في الورقة؟</div>
+                  <div class="text-sm" style="line-height: 1.8;">${renderAr(p.whenToSpotAr)}</div>
                 </div>
                 <div class="well well--warn">
-                  <div class="well-title"><bdi>Exam Trap</bdi></div>
-                  <div class="text-sm ltr-block">${renderAr(p.trapAr)}</div>
+                  <div class="well-title">أشهر فخ في الامتحان</div>
+                  <div class="text-sm" style="line-height: 1.8;">${renderAr(p.trapAr)}</div>
                 </div>
               </div>
 
               <div class="well well--accent">
-                <div class="well-title"><bdi>Core Rule &amp; Method</bdi></div>
-                <div class="text-sm ltr-block">${renderAr(p.ideaAr)}</div>
+                <div class="well-title">الشرح المبسط والخطوات</div>
+                <div class="text-sm" style="line-height: 1.85;">${renderAr(p.ideaAr)}</div>
               </div>
 
               <div class="code-well">
-                <div class="code-well-label"><bdi>Exam Blueprint / Template</bdi></div>
+                <div class="code-well-label">القالب / القانون الجاهز (<bdi>Exam Blueprint</bdi>)</div>
                 <pre>${escapeHtml(p.templateCode)}</pre>
               </div>
             </section>
@@ -988,8 +1213,8 @@
 
           <section class="panel">
             <div class="well well--ok stack-sm">
-              <h2><bdi>60-Second Exam Checklist</bdi></h2>
-              <ol class="step-list text-sm ltr-block">
+              <h2>مراجعة سريعة قبل التسليم (60 ثانية)</h2>
+              <ol class="step-list text-sm" style="line-height: 1.85;">
                 ${(G.checklistAr || []).map(c => `<li>${renderAr(c)}</li>`).join("")}
               </ol>
             </div>
@@ -1000,8 +1225,8 @@
       tabBody = `
         <div class="stack-md">
           <section class="panel">
-            <h2><bdi>All 6 Final Exam Semaphore Coding Problems (Side-by-Side Summary)</bdi></h2>
-            <p class="text-sm text-ink-2">كل مسائل الـ 12–14 درجة في الفاينالات الستة بنفس القوالب. اضغط <bdi>Open Full Solution</bdi> للكود الكامل.</p>
+            <h2>ملخص مسائل الكود الكبيرة (12–14 درجة) في الفاينالات الستة</h2>
+            <p class="text-sm text-ink-2">كل مسائل الكود في المادة ماشية بنفس القوالب. اضغط «افتح الكود كامل» عشان تشوف الحل والسطور بالتفصيل.</p>
           </section>
 
           ${(G.examCodingArchive || []).map(item => `
@@ -1009,28 +1234,28 @@
               <div class="panel-head-row" style="padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);">
                 <div class="stack-sm" style="gap: var(--space-2xs);">
                   <div class="chip-row">
-                    <span class="chip chip--accent"><bdi>${escapeHtml(item.exam)}</bdi></span>
-                    <span class="chip chip--ok"><bdi>${escapeHtml(item.patternUsed)}</bdi></span>
+                    <span class="chip chip--accent">${escapeHtml(item.exam)}</span>
+                    <span class="chip chip--ok">${escapeHtml(item.patternUsed)}</span>
                   </div>
-                  <h2><bdi>${escapeHtml(item.title)}</bdi></h2>
+                  <h2>${escapeHtml(item.title)}</h2>
                 </div>
-                <a href="#/question/${item.questionId}" class="btn-key btn-key--primary"><bdi>Open Full Solution</bdi></a>
+                <a href="#/question/${item.questionId}" class="btn-key btn-key--primary">افتح الكود كامل</a>
               </div>
 
               <div class="well">
-                <div class="well-title"><bdi>Problem Idea</bdi></div>
-                <div class="text-sm ltr-block">${renderAr(item.problemSummaryAr)}</div>
+                <div class="well-title">فكرة المسألة ببساطة</div>
+                <div class="text-sm" style="line-height: 1.8;">${renderAr(item.problemSummaryAr)}</div>
               </div>
 
               <div class="well well--accent">
-                <div class="well-title"><bdi>Design Breakdown (Protection + Sync + Fairness)</bdi></div>
-                <ul class="step-list text-sm ltr-block">
+                <div class="well-title">إزاي بنحلها؟ (<bdi>Protection + Sync + Fairness</bdi>)</div>
+                <ul class="step-list text-sm" style="line-height: 1.85;">
                   ${item.whyThisSolutionAr.map(w => `<li>${renderAr(w)}</li>`).join("")}
                 </ul>
               </div>
 
               <div class="code-well">
-                <div class="code-well-label"><bdi>Semaphores &amp; Initial Values</bdi></div>
+                <div class="code-well-label">الـ <bdi>Semaphores</bdi> وقيمها الابتدائية</div>
                 <pre>${escapeHtml(item.keySemaphores)}</pre>
               </div>
             </section>
@@ -1048,9 +1273,9 @@
                   <div class="well stack-sm">
                     <div class="panel-head-row">
                       <span class="chip chip--accent"><bdi>${escapeHtml(it.code)}</bdi></span>
-                      <strong class="text-sm"><bdi>${escapeHtml(it.topic)}</bdi></strong>
+                      <strong class="text-sm">${escapeHtml(it.topic)}</strong>
                     </div>
-                    <div class="text-sm ltr-block" style="line-height: 1.8;">${renderAr(it.summaryAr)}</div>
+                    <div class="text-sm" style="line-height: 1.85;">${renderAr(it.summaryAr)}</div>
                   </div>
                 `).join("")}
               </div>
@@ -1089,9 +1314,10 @@
     return `
       <div class="stack-lg">
         <section class="panel">
+          ${renderPartQuickNav("part4")}
           <div class="stack-sm">
-            <h1><bdi>${escapeHtml(G.titleAr)}</bdi></h1>
-            <p class="text-sm text-ink-2">${renderAr(G.subtitleAr)}</p>
+            <h1>${escapeHtml(G.titleAr)}</h1>
+            <p class="text-sm text-ink-2" style="line-height: 1.8;">${renderAr(G.subtitleAr)}</p>
           </div>
           <div class="stats-strip">
             ${(G.stats || []).map(st => `
@@ -1147,6 +1373,8 @@
     let html = "";
     if (hash === "#/" || hash === "") {
       html = renderHome();
+    } else if (hash.startsWith("#/part/")) {
+      html = renderExamPartPage(hash.slice("#/part/".length));
     } else if (hash === "#/concurrency-deadlocks") {
       html = renderConcurrencyDeadlocksHub();
     } else if (hash === "#/bank") {
@@ -1256,6 +1484,14 @@
       });
       saveStatus();
       renderCurrentRoute();
+    },
+    setPartSubTab: function (tab) {
+      partSubTab = tab;
+      renderCurrentRoute({ preserveScroll: true });
+    },
+    setPartLecFilter: function (val) {
+      partLecFilter = val;
+      renderCurrentRoute({ preserveScroll: true });
     },
     setConcTab: function (tab) {
       concSubTab = tab;

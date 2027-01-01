@@ -18,6 +18,7 @@ const files = [
   "lectures_high_2.js",
   "lectures_med_low.js",
   "cheatsheet_plan.js",
+  "exam_parts_guide.js",
   "concurrency_deadlocks_guide.js"
 ];
 for (const f of files) {
@@ -396,6 +397,7 @@ const actualLecs = lecs.map(l => l.code).sort();
 check("All 10 Lectures present", actualLecs, expectedLecs);
 check("CheatSheet sections", (DATA.cheatSheet || []).length, 4);
 check("StudyPlan days", (DATA.studyPlan || []).length, 6);
+check("ExamParts (Parts 1-3)", (DATA.examParts || []).map(p => p.id), ["part1", "part2", "part3"]);
 check("ConcurrencyGuide patterns", ((DATA.concurrencyGuide || {}).patterns || []).length, 10);
 check("ConcurrencyGuide coding archive", ((DATA.concurrencyGuide || {}).examCodingArchive || []).length, 6);
 check("ConcurrencyGuide sheets archive", ((DATA.concurrencyGuide || {}).sheetsArchive || []).length, 2);
@@ -412,6 +414,18 @@ for (const ex of DATA.exams) {
 for (const item of ((DATA.concurrencyGuide || {}).examCodingArchive || [])) {
   assert(qIds.has(item.questionId), `Broken concurrencyGuide questionId -> ${item.questionId}`);
 }
+// Verify every single exam question maps to at least one of the 4 Exam Structure parts
+const coveredPartQs = new Set();
+for (const ex of DATA.exams) {
+  for (const q of ex.questions) {
+    const isP4 = ["L07", "L08", "L09"].includes(q.lecture) || /spinlock|sleep lock|sleeplock|semaphore|deadlock|banker/i.test(`${q.topic} ${q.sectionName} ${q.questionText}`);
+    const isP3 = ["L06", "L10"].includes(q.lecture) || q.id === "fin26-q1c-3b" || q.id === "sum25-q2a-4";
+    const isP2 = ["L03", "L04", "L05"].includes(q.lecture);
+    const isP1 = ["L01", "L02"].includes(q.lecture) && !["fin25-q1b-1", "fin25-q1b-2"].includes(q.id);
+    if (isP1 || isP2 || isP3 || isP4) coveredPartQs.add(q.id);
+  }
+}
+assert.strictEqual(coveredPartQs.size, qIds.size, `Not all questions covered by 4 Exam Parts: ${coveredPartQs.size}/${qIds.size}`);
 let imageCount = 0;
 for (const ex of DATA.exams) {
   for (const q of ex.questions) {
